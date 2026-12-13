@@ -1,0 +1,26 @@
+{
+  "name": "qiyallab-videos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ҚиялLab TikTok/Shorts видеолары (Remotion)",
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "remotion render QiyalLabShort out/video.mp4",
+    "still": "remotion still QiyalLabShort out/cover.png --frame=30",
+    "typecheck": "tsc --noEmit",
+    "episode": "node scripts/render-episode.mjs"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.549",
+    "@remotion/fonts": "^4.0.549",
+    "@remotion/zod-types": "^4.0.549",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.549",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "typescript": "^7.0.2"
+  }
+}

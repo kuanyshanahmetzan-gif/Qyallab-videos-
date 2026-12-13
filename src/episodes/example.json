@@ -1,0 +1,18 @@
+{
+  "hook": "Айбек ғарышқа ұшты! 🚀",
+  "cta": "Жазыл да, келесі бөлімді күт!",
+  "brand": "ҚиялLab",
+  "accentColor": "#ff7a1a",
+  "backgroundColor": "#120a2a",
+  "musicVolume": 0.15,
+  "scenes": [
+    { "duration": 3 },
+    { "duration": 3 },
+    { "duration": 3 }
+  ],
+  "subtitles": [
+    { "text": "Сәлем! Мен — Айбекпін.", "from": 2, "to": 4.5 },
+    { "text": "Бүгін ғарышқа ұшамыз!", "from": 4.5, "to": 7.5 },
+    { "text": "Қызық болады, қалмаңдар!", "from": 7.5, "to": 11 }
+  ]
+}
