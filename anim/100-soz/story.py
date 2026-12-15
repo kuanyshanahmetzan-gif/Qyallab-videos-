@@ -239,10 +239,13 @@ def chapter(fn):
 @chapter
 def c00(c):
     mx, ax = 2550, 1150
-    cam = cam_kf((0, WIDE), (c.end, (ax, 900, 1.9)))
-    actors = [act("M", mx, 1450, 1.0, face="sad", arms="down"), act("A", ax, 1450, 1.0, face="sad")]
+    close = head(ax, 1450, 1.0, 2.7, dy=-20)
+    cam = cam_kf((0, close), (4.5, head(ax, 1450, 1.0, 2.45, dy=-20)), (10.5, (1850, 900, 1.2)), (13.0, (1850, 900, 1.2)),
+                 (c.end, (ax, 900, 1.9)))
+    actors = [act("M", mx, 1450, 1.0, face="sad", arms="down"),
+              act("A", ax, 1450, 1.0, face="sad", nod=[(5.2, 6.6)], hshake=[(c.end - 4.0, c.end - 2.6)])]
     c.shot(0, c.end, bg="kitchen_night", actors=actors, cam=cam, counter=True,
-           post=[ov_fx("fadein", 0, 1.5, (0, 0, 0)), ov_fx("vig", 0, 1e9, k=0.55),
+           post=[ov_fx("vig", 0, 1e9, k=0.55),
                  ov_big("100", c.wfind("жүз"), c.wfind("жүз") + 1.6, y=300, size=200, col=(110, 220, 255))])
     for k in range(int(c.end / 0.9)):
         c.sfx(0.4 + k * 0.9, "heart", 0.5)
@@ -359,7 +362,8 @@ def c03(c):
     P = c.pre
     M_ = lambda **kw: act("M", kw.pop("x", 2250), 1450, 1.0, **kw)
     A_ = act("A", 1050, 1640, 1.0, pose="sit", face=st([(0, "cool"), (c.ls(1), "smile"), (c.ls(1) + 3, "cool"), (c.le(2), "sad")]),
-             arms="down", nod=[(c.ls(0) + 1.0, c.ls(0) + 2.0), (c.ls(0) + 4.0, c.ls(0) + 5.0)])
+             arms="down", nod=[(c.ls(0) + 1.0, c.ls(0) + 2.0), (c.ls(0) + 4.0, c.ls(0) + 5.0)],
+             hshake=[(c.wfind("басын"), c.wfind("басын") + 1.5)])
     G = act("G", 1650, 1600, 1.0, pose="sit", face="smile")
     c.shot(0, c.ls(0), bg="kitchen", actors=[M_(face="smile", arms="down"), A_, G],
            cam=cam_kf((0, (1500, 900, 1.15)), (c.ls(0), (1550, 920, 1.25))), counter=True,
@@ -373,7 +377,9 @@ def c03(c):
     photo_t = c.wfind("Есесіне")
     c.shot(c.ls(1), photo_t, bg="kitchen",
            actors=[M_(x=mv(2250, 1300, sighs, sighs + 1.6), face=st([(0, "smile"), (sighs, "sad")]), arms="down", walk=True), A_, G],
-           cam=cam_kf((c.ls(1), (1600, 900, 1.25)), (habit, (1500, 900, 1.15)), (photo_t, (1300, 860, 1.3))), counter=True,
+           cam=(lambda f1, f2: (lambda tl: f1(tl) if tl < sighs else f2(tl)))(
+               cam_kf((c.ls(1), head(1050, 1640, 1.0, 2.1, sit=True)), (sighs, head(1050, 1640, 1.0, 2.3, sit=True))),
+               cam_kf((sighs, (1600, 900, 1.25)), (habit, (1500, 900, 1.15)), (photo_t, (1300, 860, 1.3)))), counter=True,
            post=[ov_words(["«жарайды»", "«жақсы»", "«кейін»"], habit, photo_t)])
     c.shot(photo_t, c.le(2) + 1.0, bg="kitchen", actors=[],
            cam=cam_kf((photo_t, (1035, 880, 2.6)), (c.le(2) + 1.0, (1035, 880, 3.4))), counter=False,
@@ -625,7 +631,8 @@ def c11(c):
     P = c.pre
     M_ = act("M", mv(2300, 3400, c.wfind("бетін"), c.wfind("бетін") + 2.2), 1450, 1.0, face=st([(0, "sad")]), arms=st([(0, "phone"), (c.ls(0), "hips"), (c.wfind("бетін"), "think")]),
              phone=st([(0, True), (c.ls(0), False)]), walk=True)
-    A_ = act("A", mv(300, 1150, 1.5, 4.5), 1450, 1.0, face="sad", walk=True)
+    A_ = act("A", mv(300, 1150, 1.5, 4.5), 1450, 1.0, face="sad", walk=True,
+             hshake=[(c.wfind("бөтен") + 0.4, c.wfind("бөтен") + 1.9)], nod=[(c.ls(1) + 0.5, c.ls(1) + 2.0)])
     G = act("G", mv(150, 800, 1.7, 4.8), 1450, 1.0, face="smile", walk=True)
     c.shot(0, c.ls(0), bg="kitchen", actors=[M_, A_, G], cam=cam_kf((0, (1500, 900, 1.15)), (c.ls(0), (1700, 880, 1.25))), counter=True,
            post=[ov_fx("fadein", 0, 0.6, (0, 0, 0)), ov_tag("11-ТАРАУ · ҮНСІЗ ҰРЫС"), ov_time("18:30")])

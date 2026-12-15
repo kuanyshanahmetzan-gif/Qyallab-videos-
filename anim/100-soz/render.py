@@ -8,6 +8,7 @@ from engine import OW, OH, FPS
 import world
 from world import WW, WH
 import story as S
+import motion as M
 from lines import CH
 
 # ------------------------------------------------------------------ sprites with scale buckets
@@ -16,20 +17,28 @@ BUCKETS = [0.35, 0.5, 0.7, 1.0, 1.4, 2.0, 2.8]
 
 
 def sprite_at(role, scale, face, arms, pose, phone, lying, tq):
+    """-> dict(im, ax, ay, body, head, hpos, pivot) at the exact scale."""
     b = next((x for x in BUCKETS if x >= scale * 0.98), BUCKETS[-1])
     key = (role, b, face, arms, pose, phone, lying, tq)
     if key in _base:
         _base.move_to_end(key)
-        im, ax, ay = _base[key]
+        r = _base[key]
     else:
         im, ax, ay = E.sprite(role, b, face, arms, pose, phone, lying, tq)
         E._spr.clear()
-        _base[key] = (im, ax, ay)
-        if len(_base) > 80: _base.popitem(last=False)
+        r = dict(im=im, ax=ax, ay=ay, body=None)
+        if not lying and arms not in ("up", "wave"):
+            r["body"], r["head"], r["hpos"], r["pivot"] = M.split(im, ax, ay, role, b, pose)
+        _base[key] = r
+        if len(_base) > 90: _base.popitem(last=False)
     k = scale / b
-    if abs(k - 1) < 0.01: return im, ax, ay
-    w, h = max(1, int(im.width * k)), max(1, int(im.height * k))
-    return im.resize((w, h), Image.BILINEAR), ax * k, ay * k
+    if abs(k - 1) < 0.01: return r
+    rs = lambda im: im.resize((max(1, int(im.width * k)), max(1, int(im.height * k))), Image.BILINEAR)
+    out = dict(im=rs(r["im"]) if r["body"] is None else None, ax=r["ax"] * k, ay=r["ay"] * k, body=None)
+    if r["body"] is not None:
+        out["body"] = rs(r["body"]); out["head"] = rs(r["head"])
+        out["hpos"] = (r["hpos"][0] * k, r["hpos"][1] * k); out["pivot"] = (r["pivot"][0] * k, r["pivot"][1] * k)
+    return out
 
 
 def V(v, tl):
@@ -53,6 +62,14 @@ def speaker_role(ch, li, sp):
     if sp == "X":
         return "B1" if (ch, li) == ("08", 11) else "X"
     return SPK2ROLE.get(sp)
+
+
+SPOKEN = {}
+for _ch, _rows in S.WT.items():
+    for li, k, s0, e0, w, sp, cnt in _rows:
+        if sp in ("N", "Nc"): continue
+        rl = speaker_role(_ch, li, sp)
+        SPOKEN.setdefault(_ch, {}).setdefault(rl, []).append((s0, e0, w))
 
 
 # ------------------------------------------------------------------ subtitles
@@ -166,19 +183,36 @@ def render(tg):
         pose = V(a.get("pose", "stand"), tl)
         phone = V(a.get("phone", False), tl)
         lying = a.get("lying", False)
+        role = a["role"]
+        seed = sum(map(ord, role)) % 10
+        walking = a.get("walk") and abs(V(a["x"], tl + 0.05) - x) > 0.5 and pose == "stand"
         dy = 0
-        if a.get("walk") and abs(V(a["x"], tl + 0.05) - x) > 0.5:
-            dy -= abs(math.sin(tl * 9)) * 16 * s
-        if talker == a["role"] and not lying:
-            dy -= abs(math.sin(tl * 11)) * 5 * s
-        for n0, n1 in a.get("nod", []):
-            if n0 <= tl <= n1: dy += math.sin((tl - n0) / (n1 - n0) * math.pi * 2) ** 2 * 12 * s
+        if walking:
+            dy -= abs(math.sin(tl * 9)) * 8 * s
         dx = 0
         tr = a.get("tremble", 0)
         if tr: dx = math.sin(tl * 47) * tr; dy += math.cos(tl * 53) * tr * 0.5
+        # head motion
+        talking = talker == role and not lying
+        words = SPOKEN.get(ch, {}).get(role, [])
+        mouth = M.mouth_state(words, tl) if talking else 0
+        ang = 1.2 * math.sin(tl * 1.1 + seed)
+        hdy = 0.0
+        if talking:
+            ang += 2.6 * math.sin(tl * 4.3 + seed)
+            hdy -= abs(math.sin(tl * 5.0)) * 3 * s
+        if face == "sad":
+            ang += 3.0; hdy += 6 * s
+        for n0, n1 in a.get("nod", []):
+            if n0 <= tl <= n1: hdy += math.sin((tl - n0) / (n1 - n0) * math.pi * 2) ** 2 * 16 * s
+        for h0, h1 in a.get("hshake", []):
+            if h0 <= tl <= h1:
+                env = math.sin((tl - h0) / (h1 - h0) * math.pi)
+                ang += 9 * math.sin((tl - h0) * 13) * env
+        blink = M.blink_on(tl, seed) and face not in ("sleep", "happy", "cool")
         tq = int(tl * 10) % 12 if arms in ("up", "wave") else 0
-        items.append((y, "actor", (a["role"], x + dx, y + dy, s, face, arms, pose, phone, lying, tq)))
-        if a["role"] == "A" and not lying:
+        items.append((y, "actor", (role, x + dx, y + dy, s, face, arms, pose, phone, lying, tq, mouth, blink, ang, hdy, walking)))
+        if role == "A" and not lying:
             top = y + dy - (830 - (150 if pose == "sit" else 0)) * s
             a_pos = (x, top, s)
     for p in sp.get("props", []):
@@ -186,12 +220,21 @@ def render(tg):
     items.sort(key=lambda it: it[0])
     for _, kind, it in items:
         if kind == "actor":
-            role, x, y, s, face, arms, pose, phone, lying, tq = it
-            im, ax, ay = sprite_at(role, s * sc, face, arms, pose, phone, lying, tq)
+            role, x, y, s, face, arms, pose, phone, lying, tq, mouth, blink, ang, hdy, walking = it
+            r = sprite_at(role, s * sc, face, arms, pose, phone, lying, tq)
             X, Y = W2S(x, y)
+            ax, ay = r["ax"], r["ay"]
             px, py = int(X - ax), int(Y - ay)
-            if px > OW or py > OH or px + im.width < 0 or py + im.height < 0: continue
-            img.paste(im, (px, py), im)
+            ref = r["im"] if r["body"] is None else r["body"]
+            if px > OW or py > OH or px + ref.width < 0 or py + ref.height < 0: continue
+            if r["body"] is None:
+                img.paste(ref, (px, py), ref)
+                continue
+            body = r["body"]
+            if walking: body = M.step_legs(body, ax, ay, role, s * sc, tl)
+            img.paste(body, (px, py), body)
+            head = M.face_overlay(r["head"], role, s * sc, pose, face, mouth, blink, r["pivot"])
+            M.place_head(img, head, (px + r["hpos"][0], py + r["hpos"][1]), r["pivot"], ang, hdy * sc)
         else:
             name, x, y, k = it
             im = E.prop(name, round(k * sc, 2))
