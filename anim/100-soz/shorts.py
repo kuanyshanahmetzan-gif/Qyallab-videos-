@@ -34,7 +34,7 @@ def deco(img, name, k, total):
     if tag and t < 3.0:
         E.pill(d, E.OW / 2, 210, tag, 44, (225, 70, 70), anchor_left=False)
     if name == "tiktok-1" and t > total / FPS - 3.2:
-        E.pill(d, E.OW / 2, 760, "Жалғасы 2-бөлімде 👉", 50, (20, 20, 25), anchor_left=False)
+        E.pill(d, E.OW / 2, 1210, "Жалғасы 2-бөлімде →", 50, (20, 20, 25), anchor_left=False)
     return img
 
 
