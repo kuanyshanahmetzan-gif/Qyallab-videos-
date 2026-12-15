@@ -98,7 +98,7 @@ def sfx_bank():
 
 
 # ---------------------------------------------------------------- music (simple generative pads + plucks)
-MOOD = {"00": "sad", "T": "title", "01": "light", "02": "light", "03": "warm", "04": "warm", "05": "tense",
+MOOD = {"00": "warm", "T": "title", "01": "light", "02": "light", "03": "warm", "04": "warm", "05": "tense",
         "06": "tense", "07": "sad", "08": "light", "09": "sad", "10": "tense", "11": "sad", "12": "warm",
         "13": "sad", "14": "warm"}
 PROG = {"light": [(60, 64, 67), (57, 60, 64), (53, 57, 60), (55, 59, 62)],

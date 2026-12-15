@@ -9,7 +9,7 @@ from anchors import A as ANCH
 
 WORDS = json.load(open("words.json"))
 ORDER = ["00", "T", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14"]
-PADS = {"00": (4, 2), "01": (10, 4), "02": (5, 6), "03": (6, 6), "04": (10, 7), "05": (10, 8), "06": (6, 8),
+PADS = {"00": (0.2, 2.5), "01": (10, 4), "02": (5, 6), "03": (6, 6), "04": (10, 7), "05": (10, 8), "06": (6, 8),
         "07": (8, 10), "08": (6, 8), "09": (10, 10), "10": (10, 10), "11": (8, 8), "12": (8, 8), "13": (6, 12),
         "14": (10, 12)}
 TITLE_LEN = 6.5
@@ -239,17 +239,22 @@ def chapter(fn):
 @chapter
 def c00(c):
     mx, ax = 2550, 1150
-    close = head(ax, 1450, 1.0, 2.7, dy=-20)
-    cam = cam_kf((0, close), (4.5, head(ax, 1450, 1.0, 2.45, dy=-20)), (10.5, (1850, 900, 1.2)), (13.0, (1850, 900, 1.2)),
-                 (c.end, (ax, 900, 1.9)))
-    actors = [act("M", mx, 1450, 1.0, face="sad", arms="down"),
-              act("A", ax, 1450, 1.0, face="sad", nod=[(5.2, 6.6)], hshake=[(c.end - 4.0, c.end - 2.6)])]
+    turn = c.wfind("Қалған")          # he notices the number
+    sad = c.wfind("Ал")               # fully downcast
+    close = head(ax, 1450, 1.0, 2.45, dy=-20)
+    cam = cam_kf((0, close), (3.0, head(ax, 1450, 1.0, 2.2, dy=-20)), (6.0, (1850, 900, 1.2)), (turn - 0.3, (1700, 900, 1.25)),
+                 (sad, head(ax, 1450, 1.0, 2.3, dy=-20)), (c.end, head(ax, 1450, 1.0, 2.7, dy=-20)))
+    actors = [act("M", mx, 1450, 1.0, face=st([(0, "smile"), (sad, "sad")]), arms="down"),
+              act("A", ax, 1450, 1.0, face=st([(0, "happy"), (turn, "surprised"), (sad, "sad")]),
+                  arms=st([(0, "hips"), (turn, "down")]),
+                  nod=[(0.6, 1.4), (2.2, 3.0)], hshake=[(sad + 0.6, sad + 2.0)])]
     c.shot(0, c.end, bg="kitchen_night", actors=actors, cam=cam, counter=True,
-           post=[ov_fx("vig", 0, 1e9, k=0.55),
+           post=[ov_fx("vig", sad - 0.5, 1e9, k=0.55),
                  ov_big("100", c.wfind("жүз"), c.wfind("жүз") + 1.6, y=300, size=200, col=(110, 220, 255))])
-    for k in range(int(c.end / 0.9)):
-        c.sfx(0.4 + k * 0.9, "heart", 0.5)
-    c.sfx(0, "water", 0.35)
+    c.sfx(turn, "record_scratch", 0.5)
+    for k in range(int((c.end - sad) / 0.9)):
+        c.sfx(sad + k * 0.9, "heart", 0.5)
+    c.sfx(0, "water", 0.3)
     c.sfx(c.end - 0.6, "whoosh", 0.6)
 
 
