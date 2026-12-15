@@ -161,7 +161,7 @@ def main(out_wav):
         s = int(S.STARTS[ch] * SR); d = S.LENS[ch] + 1.0
         m = music_for(MOOD[ch], d)
         if ch == "00":   # cheerful start, turns sad when Aibek's mood drops
-            ts = S.CHAPTERS["00"].wfind("Ал") - 0.6
+            ts = S.CHAPTERS["00"].wfind("Бірақ") - 0.2
             k = int(ts * SR); xf = int(1.2 * SR)
             sad = music_for("sad", d - ts) * 1.15
             g = np.ones(len(m), np.float32); g[k:k + xf] = np.linspace(1, 0, xf); g[k + xf:] = 0
