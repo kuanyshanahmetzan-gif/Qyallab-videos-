@@ -152,31 +152,51 @@ def chapter_at(tg):
     return c, tg - S.STARTS[c]
 
 
+GEST_STAND = ["shrug", "point", "down", "hips", "think", "point"]
+GEST_SIT = ["point", "down", "think", "shrug"]
+
+
+def chunk_index(ch, tl):
+    for i, (t0, t1, c) in enumerate(CHUNKS[ch]):
+        if t0 <= tl < t1: return i, c
+    return None, None
+
+
+def auto_cam(base, t0, t1, tl, focus, other):
+    """Split long shots into ~2.6 s cuts: odd cuts reframe on the focus actor or go wide."""
+    cx, cy, z = base
+    D = t1 - t0
+    if D < 4.2 or focus is None: return (cx, cy, z * (1 + 0.035 * (tl - t0) / max(1, D)))
+    n = max(2, round(D / 2.6))
+    k = min(n - 1, int((tl - t0) / D * n))
+    u = (tl - t0) / D * n - k
+    if k % 2 == 0:
+        return (cx, cy, z * (1 + 0.05 * u))
+    fx, fy = focus
+    v = (k // 2) % 3
+    if v == 0:      # close on focus
+        zz = max(z * 1.35, 2.0)
+        return (fx + 20 * u, fy, zz * (1 + 0.04 * u))
+    if v == 1:      # over to the other actor / medium two-shot
+        if other is not None:
+            return ((fx + other[0]) / 2, (fy + other[1]) / 2 + 120, max(1.3, z * 1.05) * (1 + 0.04 * u))
+        return (fx - 60 + 120 * u, fy + 120, max(1.4, z * 1.1))
+    return (cx - 80 + 160 * u, cy, max(1.0, z * 0.85))   # wide drift
+
+
 def render(tg):
     ch, tl = chapter_at(tg)
     if ch == "T":
         return S.title_frame(tl)
     t0, t1, sp = find(ch, tl)
-    cx, cy, z = V(sp.get("cam", S.WIDE), tl)
-    shake = V(sp.get("shake", 0), tl) or 0
-    vw, vh = WW / z, WH / z
-    sc = OW / vw
-    if shake:
-        rnd = random.Random(int(tl * 30))
-        cx += rnd.uniform(-shake, shake) / sc; cy += rnd.uniform(-shake, shake) / sc
-    x0 = min(max(cx - vw / 2, 0), WW - vw)
-    y0 = min(max(cy - vh / 2, 0), WH - vh)
-    bg = world.get_bg(sp["bg"])
-    box = (x0, y0, x0 + vw, y0 + vh)
-    img = bg.resize((OW, OH), Image.BILINEAR, box=box)
-    if img.mode != "RGB": img = img.convert("RGB")
-
-    W2S = lambda x, y: ((x - x0) * sc, (y - y0) * sc)
     cl = current_line(ch, tl)
     talker = speaker_role(ch, cl[0], cl[1]) if cl else None
+    ci, chunk = chunk_index(ch, tl)
 
-    items = []
+    # ---- actor state (world space, independent of camera)
+    states = []
     a_pos = None
+    heads = {}
     for a in sp.get("actors", []):
         x, y, s = V(a["x"], tl), V(a["y"], tl), a.get("s", 1.0)
         face, arms = V(a.get("face", "cool"), tl), V(a.get("arms", "down"), tl)
@@ -185,22 +205,35 @@ def render(tg):
         lying = a.get("lying", False)
         role = a["role"]
         seed = sum(map(ord, role)) % 10
-        walking = a.get("walk") and abs(V(a["x"], tl + 0.05) - x) > 0.5 and pose == "stand"
-        dy = 0
+        walking = a.get("walk") and abs(V(a["x"], tl + 0.04) - x) > 0.4 and pose == "stand"
+        talking = talker == role and not lying
+        dy = math.sin(tl * 2.0 + seed) * 2.5 * s          # breathing
         if walking:
-            dy -= abs(math.sin(tl * 9)) * 8 * s
+            dy -= abs(math.sin(tl * 12)) * 10 * s
         dx = 0
         tr = a.get("tremble", 0)
         if tr: dx = math.sin(tl * 47) * tr; dy += math.cos(tl * 53) * tr * 0.5
-        # head motion
-        talking = talker == role and not lying
+        # talking gestures (only where the scene left the arms at rest)
+        if talking and arms == "down" and not phone and ci is not None and not a.get("still"):
+            last = chunk[-1][4]
+            if last.endswith("?"): arms = "shrug"
+            elif last.endswith("!"): arms = "point"
+            else:
+                g = GEST_SIT if pose == "sit" else GEST_STAND
+                arms = g[(ci + seed) % len(g)]
         words = SPOKEN.get(ch, {}).get(role, [])
         mouth = M.mouth_state(words, tl) if talking else 0
-        ang = 1.2 * math.sin(tl * 1.1 + seed)
+        ang = 1.5 * math.sin(tl * 1.1 + seed)
         hdy = 0.0
         if talking:
-            ang += 2.6 * math.sin(tl * 4.3 + seed)
-            hdy -= abs(math.sin(tl * 5.0)) * 3 * s
+            ang += 4.0 * math.sin(tl * 4.3 + seed)
+            hdy += (abs(math.sin(tl * 5.5)) - 0.5) * 7 * s
+        elif talker and talker != role and not lying:
+            # listener: small nod after each phrase of the speaker
+            for (c0, c1, cc) in CHUNKS[ch]:
+                if 0 < tl - c1 < 0.55 and (hash((role, round(c1, 1))) % 3 != 0):
+                    hdy += math.sin((tl - c1) / 0.55 * math.pi) * 12 * s
+            ang += 2.0 * math.sin(tl * 0.9 + seed)
         if face == "sad":
             ang += 3.0; hdy += 6 * s
         for n0, n1 in a.get("nod", []):
@@ -208,13 +241,58 @@ def render(tg):
         for h0, h1 in a.get("hshake", []):
             if h0 <= tl <= h1:
                 env = math.sin((tl - h0) / (h1 - h0) * math.pi)
-                ang += 9 * math.sin((tl - h0) * 13) * env
+                ang += 10 * math.sin((tl - h0) * 13) * env
         blink = M.blink_on(tl, seed) and face not in ("sleep", "happy", "cool")
         tq = int(tl * 10) % 12 if arms in ("up", "wave") else 0
-        items.append((y, "actor", (role, x + dx, y + dy, s, face, arms, pose, phone, lying, tq, mouth, blink, ang, hdy, walking)))
-        if role == "A" and not lying:
+        states.append((y, "actor", (role, x + dx, y + dy, s, face, arms, pose, phone, lying, tq, mouth, blink, ang, hdy, walking)))
+        if not lying:
             top = y + dy - (830 - (150 if pose == "sit" else 0)) * s
-            a_pos = (x, top, s)
+            heads[role] = (x, top + 300 * s, top, s)
+            if role == "A": a_pos = (x, top, s)
+
+    # ---- camera: designed move + automatic coverage cuts
+    base = V(sp.get("cam", S.WIDE), tl)
+    focus_role = talker if talker in heads else ("A" if "A" in heads else (next(iter(heads)) if heads else None))
+    focus = heads[focus_role][:2] if focus_role else None
+    others = [h[:2] for r_, h in heads.items() if r_ != focus_role]
+    other = others[0] if others else None
+    if sp.get("lock"):
+        cx, cy, z = base
+    else:
+        cx, cy, z = auto_cam(base, t0, t1, tl, focus, other)
+    z = max(1.0, z)
+    shake = V(sp.get("shake", 0), tl) or 0
+    vw, vh = WW / z, WH / z
+    sc = OW / vw
+
+    # ---- counter visibility + headroom so it always sits above Aibek's head
+    tgl = S.STARTS[ch] + tl
+    val = S.counter_value(tgl)
+    show = sp.get("counter", False) and ch != "14"
+    cf = sp.get("counter_from")
+    burst = sp.get("burst")
+    if burst is not None and tl > burst + 1.3: show = False
+    if ch == "13" and tl > S.CHAPTERS["13"].le(1) + 1.3: show = False
+    above = show and (cf is None or tl >= cf) and a_pos and not sp.get("screen_counter")
+    csize = max(56, min(130, 120 * a_pos[2] * sc)) if a_pos else 90
+    x0 = min(max(cx - vw / 2, 0), WW - vw)
+    y0 = min(max(cy - vh / 2, 0), WH - vh)
+    if above:
+        cyw = a_pos[1] - 25 * a_pos[2] - csize * 0.55 / sc        # counter centre (world)
+        need = cyw - csize * 1.0 / sc
+        if need < y0:
+            y0 = max(0.0, need)
+    if shake:
+        rnd = random.Random(int(tl * 30))
+        x0 += rnd.uniform(-shake, shake) / sc; y0 += rnd.uniform(-shake, shake) / sc
+        x0 = min(max(x0, 0), WW - vw); y0 = min(max(y0, 0), WH - vh)
+    bg = world.get_bg(sp["bg"])
+    box = (x0, y0, x0 + vw, y0 + vh)
+    img = bg.resize((OW, OH), Image.BILINEAR, box=box)
+    if img.mode != "RGB": img = img.convert("RGB")
+    W2S = lambda x, y: ((x - x0) * sc, (y - y0) * sc)
+
+    items = list(states)
     for p in sp.get("props", []):
         items.append((V(p["y"], tl), "prop", (p["name"], V(p["x"], tl), V(p["y"], tl), p.get("scale", 1.0))))
     items.sort(key=lambda it: it[0])
@@ -231,7 +309,7 @@ def render(tg):
                 img.paste(ref, (px, py), ref)
                 continue
             body = r["body"]
-            if walking: body = M.step_legs(body, ax, ay, role, s * sc, tl)
+            if walking: body = M.step_legs(body, ax, ay, role, s * sc, tl, speed=12.0)
             img.paste(body, (px, py), body)
             head = M.face_overlay(r["head"], role, s * sc, pose, face, mouth, blink, r["pivot"])
             M.place_head(img, head, (px + r["hpos"][0], py + r["hpos"][1]), r["pivot"], ang, hdy * sc)
@@ -250,13 +328,6 @@ def render(tg):
         E.particles(d, kind, tl, x0, y0, sc, seed=seed, n=n, area=area)
 
     # counter
-    tgl = S.STARTS[ch] + tl
-    val = S.counter_value(tgl)
-    show = sp.get("counter", False) and ch != "14"
-    cf = sp.get("counter_from")
-    burst = sp.get("burst")
-    if burst is not None and tl > burst + 1.3: show = False
-    if ch == "13" and tl > S.CHAPTERS["13"].le(1) + 1.3: show = False
     if show and (cf is None or tl >= cf):
         pop = 1.0
         ld = S.last_drop(tgl)
@@ -268,25 +339,22 @@ def render(tg):
         if sp.get("screen_counter"):
             pass
         elif a_pos:
-            X, Y = W2S(a_pos[0], a_pos[1] - 120)
-            size = max(56, min(200, 150 * a_pos[2] * sc))
-            if Y < size * 0.55:
-                X += size * 1.25
-                Y = max(size * 0.8, W2S(a_pos[0], a_pos[1] + 200 * a_pos[2])[1])
+            X, Y = W2S(a_pos[0], a_pos[1] - 25 * a_pos[2])
+            Y -= csize * 0.55
             if -100 < X < OW + 100:
-                E.draw_counter(img, X, Y, v, size * pop, tl)
+                E.draw_counter(img, X, Y, v, csize * pop, tl)
                 if ld is not None and tgl - ld < 0.6 and val > 0:
                     u = (tgl - ld) / 0.6
-                    E.text(d, X + size * 0.9, Y - size * 0.3 - u * 60, "−1", size * 0.35, fill=(255, 90, 90), stroke=4)
+                    E.text(d, X + csize * 0.9, Y - csize * 0.3 - u * 60, "−1", csize * 0.35, fill=(255, 90, 90), stroke=4)
             else:
                 E.draw_counter(img, OW - 120, 190, v, 90 * pop, tl)
         else:
             E.draw_counter(img, OW - 120, 190, v, 90 * pop, tl)
         if burst is not None and tl >= burst and a_pos:
-            X, Y = W2S(a_pos[0], a_pos[1] - 120)
+            X, Y = W2S(a_pos[0], a_pos[1] - 25 * a_pos[2]); Y -= csize * 0.55
             E.sparkle_burst(d, X, Y, tl - burst, sc=1.0, n=40)
     elif burst is not None and tl >= burst and a_pos:
-        X, Y = W2S(a_pos[0], a_pos[1] - 120)
+        X, Y = W2S(a_pos[0], a_pos[1] - 25 * a_pos[2]); Y -= csize * 0.55
         E.sparkle_burst(d, X, Y, tl - burst, sc=1.0, n=40)
 
     for f in sp.get("post", []):

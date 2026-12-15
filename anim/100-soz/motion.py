@@ -76,16 +76,16 @@ def face_overlay(head, role, scale, pose, face, mouth, blink, pivot):
     if mouth:
         beard = BEARD.get(role)
         if beard:
-            ry = 6 if mouth == 1 else 12
+            ry = 8 if mouth == 1 else 15
             ell(0, 74, 16, ry, (110, 35, 45), ow)
         else:
             ell(4, 52, 50, 34, SKIN)
             wide = 26 if face in ("happy", "smile") else 19
             if mouth == 1:
-                ell(0, 50, wide, 8, (150, 40, 50), ow)
+                ell(0, 52, wide + 2, 11, (150, 40, 50), ow)
             else:
-                ell(0, 54, wide + 2, 17, (150, 40, 50), ow)
-                ell(0, 63, 11, 5, (240, 130, 140))
+                ell(0, 56, wide + 4, 21, (150, 40, 50), ow)
+                ell(0, 67, 12, 6, (240, 130, 140))
     ov = ov.resize(head.size, Image.LANCZOS)
     out = head.copy()
     out.alpha_composite(ov)

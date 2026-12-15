@@ -78,7 +78,11 @@ def ease(x): x = max(0.0, min(1.0, x)); return x * x * (3 - 2 * x)
 def lerp(a, b, t): return a + (b - a) * t
 
 
+WALK_SPEED = 0.7   # moves finish in 70 % of the planned time (brisker walking)
+
+
 def mv(a, b, t0, t1):
+    t1 = t0 + (t1 - t0) * WALK_SPEED
     return lambda tl: lerp(a, b, ease((tl - t0) / max(1e-6, t1 - t0)))
 
 
@@ -328,13 +332,13 @@ def c02(c):
            post=[ov_fx("fadein", 0, 0.5, (0, 0, 0)), ov_tag("2-ТАРАУ · ЕРЕЖЕЛЕР")])
     c.sfx(0.6, "click", 0.8)
     c.shot(c.ls(1), c.ls(2), bg="bathroom", actors=[A_("smile", "down")], cam=head(1536, 1450, 1.05, 2.4), counter=True,
-           post=[ov_big("1-ТӘЖІРИБЕ: СЫБЫР", c.ls(1) - 0.2, c.ls(2) + 1.4, y=120, size=56, col=(255, 230, 120))])
+           post=[ov_big("1-ТӘЖІРИБЕ: СЫБЫР", c.ls(1) - 0.2, c.ls(2) + 1.4, y=860, size=56, col=(255, 230, 120))])
     w_typed = c.wfind("Жазған")
     w_hum = c.wfind("ыңылдау")
     w_rule = c.wfind("Ереже")
     w_but = c.wfind("Бірақ")
     c.shot(c.ls(2), w_typed, bg="bathroom", actors=[A_("smile", "down")], cam=head(1536, 1450, 1.05, 2.0), counter=True,
-           post=[ov_big("✓ САНАЛАДЫ", c.ls(2) + 0.2, w_typed, y=850, size=60, col=(120, 230, 140))])
+           post=[ov_big("✓ САНАЛАДЫ", c.ls(2) + 0.2, w_typed, y=760, size=60, col=(120, 230, 140))])
     msgs = lambda tl: [("r", "көмек")] if tl > w_typed + 1.2 else []
     c.shot(w_typed, w_hum, bg="bathroom", actors=[A_("cool", "phone", phone=True)], cam=(1536, 900, 1.6), counter=True,
            post=[ov_phone("2-тәжірибе: жазу", msgs, ov_typing("көмек", w_typed + 0.4, w_typed + 1.1), w_typed, w_hum - 0.1, header=(250, 190, 40))])
@@ -349,7 +353,7 @@ def c02(c):
                         sub="айтсаң да, жазсаң да, сыбырласаң да")])
     c.shot(w_but, c.end, bg="bathroom", actors=[A_("sad", "down")],
            cam=cam_kf((w_but, head(1536, 1450, 1.05, 2.0)), (c.end, head(1536, 1450, 1.05, 2.8, dy=-80))), counter=True,
-           post=[ov_big("0 БОЛСА НЕ БОЛАДЫ?", c.wfind("нөлге"), c.end - 0.3, y=160, size=64, col=(255, 90, 90)),
+           post=[ov_big("0 БОЛСА НЕ БОЛАДЫ?", c.wfind("нөлге"), c.end - 0.3, y=860, size=64, col=(255, 90, 90)),
                  ov_fx("vig", w_but, c.end, k=0.6), ov_fx("fadeout", c.end - 0.5, c.end, (0, 0, 0))],
            flicker=(c.le(2), c.end))
     c.sfx(c.le(2) + 0.3, "glitch", 0.6)
@@ -441,7 +445,7 @@ def c05(c):
     c.sfx(c.ls(6), "record_scratch", 0.7)
     c.shot(c.ls(7), c.end, bg="corridor", actors=kids + [A_("sad", "down"), D_("smile", "down")],
            cam=cam_kf((c.ls(7), head(AX, 1450, 1.0, 2.4)), (c.end, (1500, 880, 1.3))), counter=True,
-           post=[ov_big("38 СӨЗ", c.ls(7), c.ls(7) + 2.2, y=150, size=110, col=(255, 200, 70)),
+           post=[ov_big("38 СӨЗ", c.ls(7), c.ls(7) + 2.2, y=860, size=110, col=(255, 200, 70)),
                  ov_fx("desat", c.ls(7), c.end, k=0.45), ov_fx("fadeout", c.end - 0.4, c.end, (0, 0, 0))])
 
 
@@ -460,7 +464,7 @@ def c06(c):
     A_walk = act("A", walk, 1450, 1.0, face="sad", walk=True)
     c.shot(c.ls(1), c.ls(2), bg="classroom", actors=[T_, A_walk] + kids,
            cam=cam_kf((c.ls(1), (1500, 860, 1.25)), (c.ls(2), (1400, 800, 1.35))), counter=True,
-           post=[ov_big("16 ЖОЛ · 100+ СӨЗ", c.ls(1) + 0.4, c.ls(2), y=180, size=60, col=(255, 200, 70))])
+           post=[ov_big("16 ЖОЛ · 100+ СӨЗ", c.ls(1) + 0.4, c.ls(2), y=860, size=60, col=(255, 200, 70))])
     A_st = act("A", 1350, 1450, 1.0, face="sad", arms="down")
     c.shot(c.ls(2), c.ls(3), bg="classroom", actors=[T_, A_st] + kids, cam=head(1350, 1450, 1.0, 2.1), counter=True)
     c.shot(c.ls(3), c.ls(4), bg="classroom", actors=[T_, A_st] + kids, cam=(900, 880, 1.5), counter=True,
@@ -691,10 +695,10 @@ def c13(c):
     c.shot(hug_t, c.ls(2), bg="kitchen_night", actors=hug, cam=cam_kf((hug_t, (mx - 150, 900, 1.5)), (c.ls(2), (mx - 120, 880, 1.75))),
            counter=True, burst=zero)
     c.sfx(zero + 0.1, "sparkle", 1.0)
-    c.shot(c.ls(2), c.ls(3), bg="kitchen_night", actors=[act("M", mx, 1450, 1.0, face="happy"), act("A", mx - 200, 1450, 1.0, face="happy", arms="bags")],
+    c.shot(c.ls(2), c.ls(3), bg="kitchen_night", actors=[act("M", mx, 1450, 1.0, face="happy", still=True), act("A", mx - 200, 1450, 1.0, face="happy", arms="bags")],
            cam=(mx - 100, 880, 1.75), counter=True, burst=zero,
            parts=[("stars", 4, 14, (mx - 600, 400, mx + 400, 1200))])
-    c.shot(c.ls(3), c.end, bg="kitchen_night", actors=[act("M", mx, 1450, 1.0, face="happy"), act("A", mx - 200, 1450, 1.0, face="happy", arms="bags")],
+    c.shot(c.ls(3), c.end, bg="kitchen_night", actors=[act("M", mx, 1450, 1.0, face="happy", still=True), act("A", mx - 200, 1450, 1.0, face="happy", arms="bags")],
            cam=cam_kf((c.ls(3), (mx - 100, 880, 1.75)), (c.le(3) + 1, (1900, 860, 1.3)), (c.end, (1140, 600, 2.2))), counter=False,
            post=[ov_fx("fadeout", c.end - 1.5, c.end, (0, 0, 0))])
 
