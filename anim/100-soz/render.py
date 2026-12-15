@@ -96,7 +96,9 @@ def build_chunks():
 
 
 CHUNKS = build_chunks()
-SUB_Y, SUB_SIZE = 990, 50
+SUB_Y, SUB_SIZE = (1330, 60) if E.VERT else (990, 50)
+SUB_W = 960 if E.VERT else 1600
+SUB_LH = 78 if E.VERT else 66
 
 
 def draw_subs(img, ch, tl):
@@ -114,12 +116,12 @@ def draw_subs(img, ch, tl):
     # wrap into lines
     lines, line, lw = [], [], 0
     for i, w in enumerate(widths):
-        if line and lw + sp_w + w > 1600:
+        if line and lw + sp_w + w > SUB_W:
             lines.append(line); line, lw = [], 0
         lw += (sp_w if line else 0) + w
         line.append(i)
     lines.append(line)
-    y = SUB_Y - (len(lines) - 1) * 66
+    y = SUB_Y - (len(lines) - 1) * SUB_LH
     # name chip
     li, sp = c[0][0], c[0][5]
     name = S.XNAMES.get((ch, li)) or S.NAMES.get(sp)
@@ -133,7 +135,7 @@ def draw_subs(img, ch, tl):
             col = (255, 214, 40) if i == cur else ((255, 255, 255) if sp != "Nc" else (190, 235, 255))
             d.text((x, y), words[i], font=E.F(SUB_SIZE), fill=col, anchor="lm", stroke_width=6, stroke_fill=(15, 15, 20))
             x += widths[i] + sp_w
-        y += 66
+        y += SUB_LH
 
 
 # ------------------------------------------------------------------ frame
@@ -260,10 +262,16 @@ def render(tg):
         cx, cy, z = base
     else:
         cx, cy, z = auto_cam(base, t0, t1, tl, focus, other)
+    if E.VERT:
+        z = max(1.0, z * 0.8)
+        if focus is not None: cx = 0.35 * cx + 0.65 * focus[0]
     z = max(1.0, z)
     shake = V(sp.get("shake", 0), tl) or 0
-    vw, vh = WW / z, WH / z
-    sc = OW / vw
+    if E.VERT:
+        vh = WH / z; vw = vh * OW / OH; sc = OH / vh
+    else:
+        vw, vh = WW / z, WH / z
+        sc = OW / vw
 
     # ---- counter visibility + headroom so it always sits above Aibek's head
     tgl = S.STARTS[ch] + tl

@@ -173,7 +173,8 @@ def ov_big(s, t0, t1, y=300, size=96, col=(255, 255, 255), sub=None):
             sc = 1 + 0.15 * math.sin(k * math.pi) if k < 1 else 1
             a = min(1, (t1 - tl) / 0.3)
             if a <= 0: return img
-            E.text(d, OW / 2, y, s, size * sc, fill=col, stroke=size * 0.1, path=E.FB)
+            fit = min(1.0, (OW - 80) / max(1, E.tw(s, size * sc, E.FB)))
+            E.text(d, OW / 2, y, s, size * sc * fit, fill=col, stroke=size * 0.1, path=E.FB)
             if sub: E.text(d, OW / 2, y + size * 0.95, sub, size * 0.42, fill=(255, 255, 255), stroke=6)
         return img
     return f
@@ -709,13 +710,15 @@ def end_card(t0, cta, t_end):
         a = min(1, (tl - t0 - 0.3) / 0.4)
         img = Image.new("RGB", (OW, OH), (12, 12, 16))
         d = ImageDraw.Draw(img)
-        E.text(d, OW / 2, 380 if tl < cta else 220, "Бүгін айт.", 130 * (0.8 + 0.2 * a), fill=(255, 255, 255), path=E.FB)
+        V_ = 520 if E.VERT else 0
+        fs = 0.8 if E.VERT else 1.0
+        E.text(d, OW / 2, V_ + (380 if tl < cta else 220), "Бүгін айт.", 130 * (0.8 + 0.2 * a), fill=(255, 255, 255), path=E.FB)
         if tl > cta:
             u = min(1, (tl - cta) / 0.4)
-            E.text(d, OW / 2, 470, "Соңғы 4 сөзіңді кімге арнар едің?", 60 * u + 1, fill=(255, 200, 70), path=E.FB)
-            E.text(d, OW / 2, 580, "Комментке жаз!", 56 * u + 1, fill=(255, 255, 255), path=E.FX)
+            E.text(d, OW / 2, V_ + 470, "Соңғы 4 сөзіңді кімге арнар едің?", 60 * fs * u + 1, fill=(255, 200, 70), path=E.FB)
+            E.text(d, OW / 2, V_ + 580, "Комментке жаз!", 56 * u + 1, fill=(255, 255, 255), path=E.FX)
             if tl > cta + 3.5:
-                E.pill(d, OW / 2, 760, "ҚиялLab-қа жазыл", 52, (225, 70, 70), anchor_left=False)
+                E.pill(d, OW / 2, V_ + (670 if E.VERT else 760), "ҚиялLab-қа жазыл", 52, (225, 70, 70), anchor_left=False)
         E.logo(d)
         if tl > t_end - 1.0: img = E.blend(img, (0, 0, 0), (tl - (t_end - 1.0)))
         return img

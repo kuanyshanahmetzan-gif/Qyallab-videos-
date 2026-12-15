@@ -7,7 +7,10 @@ from qlab import Canvas, OUT
 import world
 from world import WW, WH
 
-OW, OH, FPS = 1920, 1080, 30
+import os
+VERT = bool(os.environ.get("QL_VERT"))
+OW, OH, FPS = (1080, 1920, 30) if VERT else (1920, 1080, 30)
+PHONE_DY = -230 if VERT else 0
 FB, FX = qlab.FB, qlab.FX
 
 # ------------------------------------------------------------------ characters
@@ -240,7 +243,7 @@ def phone(img, tl, title, msgs, typing=None, scale=1.0, alpha=1.0, header=(40, 1
     img = Image.blend(img, base, alpha) if alpha < 1 else base
     d = ImageDraw.Draw(img)
     pw, ph = 560 * scale, 980 * scale
-    x0, y0 = OW / 2 - pw / 2, OH / 2 - ph / 2 + (1 - alpha) * 200
+    x0, y0 = OW / 2 - pw / 2, OH / 2 - ph / 2 + PHONE_DY + (1 - alpha) * 200
     d.rounded_rectangle([x0 - 16, y0 - 16, x0 + pw + 16, y0 + ph + 16], radius=60, fill=(25, 25, 30))
     d.rounded_rectangle([x0, y0, x0 + pw, y0 + ph], radius=46, fill=(236, 240, 246))
     d.rounded_rectangle([x0, y0, x0 + pw, y0 + 120], radius=46, fill=header)
@@ -284,7 +287,7 @@ def call_screen(img, tl, name, sub, col=(30, 160, 90)):
     base = blend(base, (10, 15, 30), 0.5)
     d = ImageDraw.Draw(base)
     pw, ph = 560, 980
-    x0, y0 = OW / 2 - pw / 2, OH / 2 - ph / 2
+    x0, y0 = OW / 2 - pw / 2, OH / 2 - ph / 2 + PHONE_DY
     d.rounded_rectangle([x0 - 16, y0 - 16, x0 + pw + 16, y0 + ph + 16], radius=60, fill=(25, 25, 30))
     d.rounded_rectangle([x0, y0, x0 + pw, y0 + ph], radius=46, fill=(40, 50, 70))
     r = 90 + 8 * math.sin(tl * 6)
