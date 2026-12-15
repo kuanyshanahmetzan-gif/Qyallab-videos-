@@ -160,6 +160,13 @@ def main(out_wav):
     for ch in S.ORDER:
         s = int(S.STARTS[ch] * SR); d = S.LENS[ch] + 1.0
         m = music_for(MOOD[ch], d)
+        if ch == "00":   # cheerful start, turns sad when Aibek's mood drops
+            ts = S.CHAPTERS["00"].wfind("Ал") - 0.6
+            k = int(ts * SR); xf = int(1.2 * SR)
+            sad = music_for("sad", d - ts) * 1.15
+            g = np.ones(len(m), np.float32); g[k:k + xf] = np.linspace(1, 0, xf); g[k + xf:] = 0
+            m = m * g
+            m[k:k + len(sad)] += sad[:len(m) - k] * (1 - g[k:k + len(sad)])
         m[:fade] *= np.linspace(0, 1, fade); m[-fade:] *= np.linspace(1, 0, fade)
         e = min(n, s + len(m)); music[s:e] += m[:e - s]
     # ducking: envelope of voice
