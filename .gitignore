@@ -2,3 +2,9 @@ node_modules/
 out/
 .DS_Store
 *.log
+production/*/parts/
+production/*/test/
+production/*/out_audio.wav
+production/*/audio/lines/*.wav
+production/*/render.log
+__pycache__/
