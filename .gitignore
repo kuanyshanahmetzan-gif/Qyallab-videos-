@@ -8,3 +8,4 @@ production/*/out_audio.wav
 production/*/audio/lines/*.wav
 production/*/render.log
 __pycache__/
+production/*/*-ulgi.mp3
