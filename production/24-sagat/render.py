@@ -412,13 +412,16 @@ def vignette_fast(im):
 
 def render_range(args):
     a, b, out = args
+    if os.path.exists(out): return out
     tl, total = build()
+    final, out = out, out + '.tmp.mp4'
     p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS),
                           '-i', '-', '-c:v', 'libx264', '-crf', '20', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', out], stdin=subprocess.PIPE)
     for gi in range(a, b):
         p.stdin.write(frame(tl, gi).tobytes())
     p.stdin.close(); p.wait()
-    return out
+    os.rename(out, final)
+    return final
 
 if __name__ == '__main__':
     import multiprocessing as mp
@@ -446,13 +449,13 @@ if __name__ == '__main__':
         nf = int(total * FPS)
         start = int(float(sys.argv[2]) * FPS) if len(sys.argv) > 2 else 0
         end = int(float(sys.argv[3]) * FPS) if len(sys.argv) > 3 else nf
-        nch = 8
+        nch = 32
         os.makedirs(os.path.join(HERE, 'parts'), exist_ok=True)
         step = math.ceil((end - start) / nch)
         jobs = [(start + i * step, min(end, start + (i + 1) * step), os.path.join(HERE, 'parts', f'p{i:02d}.mp4')) for i in range(nch)
                 if start + i * step < end]
         with mp.Pool(4) as pool:
-            outs = pool.map(render_range, jobs)
+            outs = pool.map(render_range, jobs, chunksize=1)
         with open(os.path.join(HERE, 'parts', 'list.txt'), 'w') as f:
             for o in outs: f.write(f"file '{o}'\n")
         mix_audio(tl, total, os.path.join(HERE, 'out_audio.wav'))
