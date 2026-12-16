@@ -448,7 +448,7 @@ if __name__ == '__main__':
     elif mode == 'video':
         nf = int(total * FPS)
         start = int(float(sys.argv[2]) * FPS) if len(sys.argv) > 2 else 0
-        end = int(float(sys.argv[3]) * FPS) if len(sys.argv) > 3 else nf
+        end = min(nf, int(float(sys.argv[3]) * FPS)) if len(sys.argv) > 3 else nf
         nch = 32
         os.makedirs(os.path.join(HERE, 'parts'), exist_ok=True)
         step = math.ceil((end - start) / nch)
