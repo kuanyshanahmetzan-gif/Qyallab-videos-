@@ -9,3 +9,4 @@ production/*/audio/lines/*.wav
 production/*/render.log
 __pycache__/
 production/*/*-ulgi.mp3
+production/*/audio2/lines/*.wav

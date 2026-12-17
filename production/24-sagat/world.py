@@ -461,6 +461,12 @@ RECIPES = {
     'driver': dict(face="smile", cap=False, hat="bucket", shirt=(60, 90, 160), hair=(40, 30, 25), ornament=False),
     'aje': dict(face="smile", scarf=True, dress=(90, 90, 110), ornament=False),
     'anchor': dict(face="smile", cap=False, shirt=(245, 245, 245), tie=True, glasses=True, ornament=False, hair=(60, 45, 35)),
+    'medic': dict(face="smile", cap=False, shirt=(120, 190, 220), ornament=False, hair=(40, 30, 25)),
+    'amb_driver': dict(face="smile", cap=False, hat="bucket", shirt=(120, 190, 220), hair=(30, 25, 20), ornament=False),
+    'aigul': dict(face="smile", cap=False, dress=(90, 170, 130), long_hair=True, hair=(70, 45, 30), ornament=False),
+    'young_ata': dict(face="smile", cap=False, hat="skullcap", shirt=(245, 245, 245), ornament=False, hair=(40, 30, 25)),
+    'friend': dict(face="smile", cap=False, shirt=(200, 160, 110), ornament=False, hair=(30, 25, 20)),
+    'nurlan': dict(face="smile", cap=False, shirt=(160, 200, 240), ornament=False, hair=(40, 30, 25)),
     'waiter': dict(face="smile", cap=False, shirt=(245, 245, 245), tie=True, ornament=False, hair=(25, 25, 30)),
 }
 PED_SHIRTS = [(200, 80, 90), (80, 150, 90), (90, 110, 200), (230, 170, 60), (150, 90, 170), (60, 160, 170), (220, 120, 80)]
@@ -475,7 +481,7 @@ HANDS = {"down": {-1: (-106, -262), 1: (106, -262)}, "up": {-1: (-185, -850), 1:
 def head_pos(fx, fy, s, pose='stand'):
     return fx, fy + (-690 + (150 if pose == 'sit' else 0)) * s
 
-def char(c, who, fx, fy, s, t=0.0, watch=False, obey=False, flip=False, talk=False, sweat=False, tears=False, **kw):
+def char(c, who, fx, fy, s, t=0.0, watch=False, obey=False, flip=False, talk=False, sweat=False, tears=False, ring=False, **kw):
     r = dict(RECIPES[who]); r.update(kw)
     if flip:
         # draw mirrored via temp layer
@@ -513,6 +519,8 @@ def char(c, who, fx, fy, s, t=0.0, watch=False, obey=False, flip=False, talk=Fal
         c.ell(wx, wy, 11 * s, 11 * s, (255, 235, 160))
     if obey:
         obey_fx(c, fx, fy, s, t, r.get('pose', 'stand'))
+    if ring:
+        ring_fx(c, fx, fy, s, r.get('pose', 'stand'))
     if talk and math.sin(t * 22) > -0.2:
         hx, hy = head_pos(fx, fy, s, r.get('pose', 'stand'))
         my = hy + (52 if r.get('beard') else 44) * s
@@ -536,7 +544,15 @@ def obey_fx(c, fx, fy, s, t, pose='stand'):
         glow(c, hx + x * s, ey, 34 * s, (255, 210, 60), 160)
         star(c, hx + x * s, ey, 14 * s, (255, 225, 80), t * 3)
 
-def pedestrian(c, fx, fy, s, t, seed, face='smile', arms='down', walk=0.0, obey=False, talk=False, **kw):
+def ring_fx(c, fx, fy, s, pose='stand'):
+    """faint gold ring around the eyes: person is under a lasting command."""
+    hx, hy = head_pos(fx, fy, s, pose)
+    ey = hy - 8 * s
+    for x in (-38, 38):
+        glow(c, hx + x * s, ey, 26 * s, (255, 210, 60), 70)
+        c.ell(hx + x * s, ey, 21 * s, 21 * s, None, 3 * s, outline=(240, 185, 40))
+
+def pedestrian(c, fx, fy, s, t, seed, face='smile', arms='down', walk=0.0, obey=False, talk=False, ring=False, **kw):
     rnd = random.Random(seed)
     long_h = rnd.random() < 0.4
     r = dict(cap=False, shirt=PED_SHIRTS[rnd.randint(0, len(PED_SHIRTS) - 1)], hair=PED_HAIR[rnd.randint(0, 3)], ornament=False,
@@ -550,6 +566,8 @@ def pedestrian(c, fx, fy, s, t, seed, face='smile', arms='down', walk=0.0, obey=
     c.aibek(fx, fy - bob, s, t, face=face, arms=arms, **r)
     if obey:
         obey_fx(c, fx, fy - bob, s, t, r.get('pose', 'stand'))
+    if ring:
+        ring_fx(c, fx, fy - bob, s, r.get('pose', 'stand'))
 
 def cat(c, x, yg, s=1.0, t=0.0, pose='sit', look=1):
     O = (250, 190, 90); Wc = (255, 245, 230)
@@ -669,10 +687,12 @@ def timer_hud(c, s, x=1880, y=56, big=False, alarm=False):
     c.text(x - 26, y + 1, s, size, fill=(255, 205, 40), path=FB, anchor="rm")
 
 def counter_hud(c, n, x=40, y=170):
+    grey = isinstance(n, str) and n.endswith('g')
+    if grey: n = n[:-1]
     s = f"Бұйрықтар: {n}"
     w = c.tw(s, 28, FB) + 36
-    c.rect(x, y - 24, x + w, y + 24, (255, 255, 255), 4, r=24)
-    c.text(x + w / 2, y + 1, s, 28, fill=(200, 60, 40), path=FB)
+    c.rect(x, y - 24, x + w, y + 24, (200, 200, 205) if grey else (255, 255, 255), 4, r=24)
+    c.text(x + w / 2, y + 1, s, 28, fill=(110, 110, 120) if grey else (200, 60, 40), path=FB)
 
 def big_timer(c, s, k=1.0, alarm=False, y=H / 2 - 40):
     if k <= 0.01: return

@@ -12,7 +12,11 @@ out_dir = os.path.join(HERE, 'audio', 'lines')
 if '--out' in args:
     i = args.index('--out'); out_dir = args[i + 1]; del args[i:i + 2]
 voice, src = args[:2]
-LINES = [l for l in json.load(open(os.path.join(HERE, 'lines.json'))) if l['voice'] == voice]
+if os.environ.get('BATCHES'):
+    _L = {l['id']: l for l in json.load(open(os.path.join(HERE, os.environ.get('LINES_FILE', 'lines.json'))))}
+    LINES = [_L[i] for i, _ in json.load(open(os.path.join(HERE, os.environ['BATCHES'])))[voice]['items']]
+else:
+    LINES = [l for l in json.load(open(os.path.join(HERE, 'lines.json'))) if l['voice'] == voice]
 N = len(LINES)
 
 raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', src, '-f', 's16le', '-ac', '1', '-ar', str(SR), '-'],

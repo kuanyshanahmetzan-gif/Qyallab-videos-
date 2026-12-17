@@ -3,7 +3,8 @@ import sys, os, json, math, re, subprocess, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from PIL import Image, ImageOps, ImageFilter, ImageDraw
-import shots as SH
+import importlib
+SH = importlib.import_module(os.environ.get('SHOTS', 'shots'))
 from world import *
 E = ease
 
@@ -11,7 +12,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FPS = 30
 SR = 44100
 LINES = {l['id']: l for l in json.load(open(os.path.join(HERE, os.environ.get('LINES_FILE', 'lines.json'))))}
-CLIPS = os.path.join(HERE, 'audio', 'lines')
+CLIPS = os.path.join(HERE, os.environ.get('CLIPS', os.path.join('audio', 'lines')))
+
+def resolve(i):
+    """line id -> (clip/LINES key, echo?). 'rNN' replays line NN as an echo; 'src' reuses another clip."""
+    echo = isinstance(i, str) and i.startswith('r')
+    k = int(i[1:]) if echo else i
+    return LINES[k].get('src', k), echo, LINES[k]
 
 # ------------------------------------------------------------------ line durations / words
 def clip_path(i):
@@ -19,8 +26,7 @@ def clip_path(i):
 
 def line_info(i):
     """returns (duration, words[(text,start,end)] relative to clip start)."""
-    src = 31 if i == 'r31' else i
-    l = LINES[src]
+    src, _, l = resolve(i)
     wj = os.path.join(CLIPS, f'{src}.json')
     if os.path.exists(wj):
         d = json.load(open(wj))
@@ -248,9 +254,12 @@ def music_bed(mood, dur):
     t = np.arange(n) / SR
     return y * np.minimum(1, t / 0.4) * np.clip((dur - t) / 0.8, 0, 1) * 0.25
 
-MOODS = {'1': 'tension', '2': 'warm', '3': 'playful', '4': 'playful', '5': 'playful', '6': 'playful', '7': 'playful',
+MOODS_OLD = {'1': 'tension', '2': 'warm', '3': 'playful', '4': 'playful', '5': 'playful', '6': 'playful', '7': 'playful',
          '8': 'tension', '9': 'warm', '10': 'warm', '11': 'upbeat', '12': 'tension', '13': 'warm', 'CTA': 'upbeat'}
-SILENT = {'5.3', '5.4', '6.4', '7.3', '8.4', '8.5', '9.1', '9.2', '9.3', '12.3', '12.5', '12.6'}
+SILENT_OLD = {'5.3', '5.4', '6.4', '7.3', '8.4', '8.5', '9.1', '9.2', '9.3', '12.3', '12.5', '12.6'}
+
+MOODS = getattr(SH, 'MOODS', MOODS_OLD)
+SILENT = getattr(SH, 'SILENT', SILENT_OLD)
 
 def load_wav(p):
     import wave
@@ -264,16 +273,20 @@ def mix_audio(tl, total, out):
     for g, S in tl:
         sh = S.sh
         for i, (a, b, w) in S.lines.items():
-            src = 31 if i == 'r31' else i
-            if LINES[src]['voice'] == 'crowd':
+            src, echo, l = resolve(i)
+            if l['voice'] == 'crowd':
                 ps = [os.path.join(CLIPS, f'crowd_{v}.wav') for v in ('azh', 'bibi', 'erk', 'yer', 'myr', 'adi')]
             else:
                 ps = [clip_path(src)]
             for k, p in enumerate(ps):
                 if not os.path.exists(p): continue
                 d = load_wav(p) * (0.55 if len(ps) > 1 else 1.0)
-                if i == 'r31':
+                if echo:
                     d = np.convolve(d, np.ones(6) / 6, mode='same') * 0.8
+                    e = np.zeros(len(d) + int(0.7 * SR))
+                    for dl, g_ in ((0, 1.0), (0.22, 0.45), (0.44, 0.22)):
+                        o = int(dl * SR); e[o:o + len(d)] += d * g_
+                    d = e
                 s = int((g + a + k * 0.03) * SR)
                 voice[s:s + len(d)] += d[:n - s]
         for spec in sh['sfx']:
@@ -310,12 +323,15 @@ def mix_audio(tl, total, out):
 # ------------------------------------------------------------------ video frames
 _bg = {}
 _hud = {}
-def bg_for(S):
-    k = S.sh['id']
+def bg_for(S, t=0.0):
+    sh = S.sh
+    idx = sh['bgsel'](t, S.T) if sh.get('bgs') else -1
+    k = (sh['id'], idx)
     if k not in _bg:
-        if len(_bg) > 3: _bg.pop(next(iter(_bg)))
+        if len(_bg) > 8: _bg.pop(next(iter(_bg)))
         c = new_canvas((255, 255, 255))
-        if S.sh['bg']: S.sh['bg'](c)
+        fn = sh['bgs'][idx] if idx >= 0 else sh['bg']
+        if fn: fn(c)
         _bg[k] = c.img
     return _bg[k]
 
@@ -354,7 +370,7 @@ def frame(tl, gi):
     S.t = t; SH.S_CUR = S
     sh = S.sh
     c = Canvas((0, 0, 0), size=(W, H))
-    c.img.paste(bg_for(S), (0, 0)); c.d = ImageDraw.Draw(c.img)
+    c.img.paste(bg_for(S, t), (0, 0)); c.d = ImageDraw.Draw(c.img)
     if sh['fg']: sh['fg'](c, t, T, S)
     z, cx, cy = sh['cam'](t, T) if sh['cam'] else (1.0 + 0.04 * E(t / T), W / 2, H / 2)
     if sh['trans'] == 'zoom' and t < 0.35: z *= 1 + 0.3 * (1 - E(t / 0.35))
@@ -368,6 +384,13 @@ def frame(tl, gi):
     if look == 'bw':
         im = ImageOps.grayscale(im).convert('RGB')
         im = Image.blend(im, Image.new('RGB', (W, H), (110, 90, 60)), 0.12)
+    elif look == 'sepia':
+        im = ImageOps.grayscale(im).convert('RGB')
+        im = Image.blend(im, Image.new('RGB', (W, H), (160, 110, 60)), 0.28)
+    elif look == 'desat':
+        g_ = ImageOps.grayscale(im).convert('RGB')
+        im = Image.blend(im, g_, 0.75)
+        im = Image.blend(im, Image.new('RGB', (W, H), (90, 85, 100)), 0.12)
     elif look == 'warm':
         im = Image.blend(im, Image.new('RGB', (W, H), (255, 170, 80)), 0.07)
     elif look == 'cold':
