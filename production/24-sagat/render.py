@@ -533,11 +533,11 @@ def frame(tl, gi):
         clock_s = sh['clock'](t) if callable(sh['clock']) else sh['clock']
         cnt_v = sh['cnt'](t) if callable(sh['cnt']) else sh['cnt']
         tag_s = sh['tag'] if t < 4.0 else None
-        sub = sub_state(S, t) if sh['sub'] else None
+        sub = sub_state(S, t) if sh['sub'] and not os.environ.get('NO_SUBS') else None
         key = (tag_s, clock_s, cnt_v, sub, True)
         ov = hud_overlay(key, S, t)
         im.paste(ov, (0, 0), ov)
-    elif sh['sub']:
+    elif sh['sub'] and not os.environ.get('NO_SUBS'):
         sub = sub_state(S, t)
         if sub:
             ov = hud_overlay((None, None, None, sub, False), S, t); im.paste(ov, (0, 0), ov)
@@ -605,16 +605,16 @@ if __name__ == '__main__':
         start = int(float(sys.argv[2]) * FPS) if len(sys.argv) > 2 else 0
         end = min(nf, int(float(sys.argv[3]) * FPS)) if len(sys.argv) > 3 else nf
         nch = 32
-        os.makedirs(os.path.join(HERE, 'parts'), exist_ok=True)
+        os.makedirs(os.path.join(HERE, os.environ.get('PARTS', 'parts')), exist_ok=True)
         step = math.ceil((end - start) / nch)
-        jobs = [(start + i * step, min(end, start + (i + 1) * step), os.path.join(HERE, 'parts', f'p{i:02d}.mp4')) for i in range(nch)
+        jobs = [(start + i * step, min(end, start + (i + 1) * step), os.path.join(HERE, os.environ.get('PARTS', 'parts'), f'p{i:02d}.mp4')) for i in range(nch)
                 if start + i * step < end]
         with mp.Pool(4) as pool:
             outs = pool.map(render_range, jobs, chunksize=1)
-        with open(os.path.join(HERE, 'parts', 'list.txt'), 'w') as f:
+        with open(os.path.join(HERE, os.environ.get('PARTS', 'parts'), 'list.txt'), 'w') as f:
             for o in outs: f.write(f"file '{o}'\n")
         mix_audio(tl, total, os.path.join(HERE, 'out_audio.wav'))
         a0 = start / FPS
-        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', os.path.join(HERE, 'parts', 'list.txt'),
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', os.path.join(HERE, os.environ.get('PARTS', 'parts'), 'list.txt'),
                         '-ss', str(a0), '-i', os.path.join(HERE, 'out_audio.wav'), '-map', '0:v', '-map', '1:a', '-c:v', 'copy',
                         '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-c:a', 'aac', '-b:a', '192k', '-shortest', sys.argv[4] if len(sys.argv) > 4 else os.path.join(HERE, 'out.mp4')], check=True)
