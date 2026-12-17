@@ -136,8 +136,14 @@ class Canvas:
         self.line([a, b], col, w * s)
     def aibek(self, fx, fy, s, t=0.0, face="cool", arms="down", pose="stand", look=(0, 0), phone=False,
               shirt=TEAL, prop=None, cap=True, pants=NAVY, dress=None, scarf=False, tie=False, glasses=False,
-              hair=(70, 50, 40), ornament=True, soot=False, long_hair=False, beard=False, hat=None, chapan=None):
-        """Slim Aibek (master reference build); feet at (fx, fy); s = px per unit (≈830 units tall incl. cap)."""
+              hair=(70, 50, 40), ornament=True, soot=False, long_hair=False, beard=False, hat=None, chapan=None,
+              walk=None, blink=False, brows=True):
+        """Slim Aibek (master reference build); feet at (fx, fy); s = px per unit (≈830 units tall incl. cap).
+        walk=(phase, amount) animates a stride; blink closes the eyes for a frame; brows adds expression brows."""
+        wph, wam = walk if walk else (0.0, 0.0)
+        if pose == "sit": wam = 0.0
+        if wam > 0:
+            fy -= abs(math.sin(wph)) * 9 * wam * s          # body rises on each step
         def P(x, y): return (fx + x * s, fy + y * s)
         if dress: shirt = dress   # no teal showing at the collar of a dress
         ac, aw = (chapan, 22) if chapan else (SKIN, 12)   # arm colour/width (chapan = long sleeves)
@@ -151,8 +157,18 @@ class Canvas:
                 self.rect(*P(sx * 35 - 31, -36), *P(sx * 35 + 31, 0), (255, 255, 255), ow, r=12 * s)
         elif dress:
             for sx in (-1, 1):
-                self.limb(P(sx * 30, -140), P(sx * 30, -34), s, 14)
-                self.rect(*P(sx * 34 - 30, -38), *P(sx * 34 + 30, 0), (60, 50, 50), ow, r=14 * s)
+                sw = math.sin(wph) * 34 * wam * sx
+                lift = max(0.0, math.cos(wph) * sx) * 16 * wam
+                self.limb(P(sx * 30, -140), P(sx * 30 + sw, -34 - lift), s, 14)
+                self.rect(*P(sx * 34 - 30 + sw, -38 - lift), *P(sx * 34 + 30 + sw, -lift), (60, 50, 50), ow, r=14 * s)
+        elif wam > 0:
+            for sx in (-1, 1):            # back leg first
+                sw = math.sin(wph) * 52 * wam * sx
+                lift = max(0.0, math.cos(wph) * sx) * 22 * wam
+                self.line([P(sx * 27, -300), P(sx * 27 + sw * 0.5, -150 - lift * 0.5), P(sx * 30 + sw, -28 - lift)], OUT, 63 * s)
+                self.line([P(sx * 27, -300), P(sx * 27 + sw * 0.5, -150 - lift * 0.5), P(sx * 30 + sw, -28 - lift)], pants, 50 * s)
+                self.rect(*P(sx * 36 - 32 + sw, -30 - lift), *P(sx * 36 + 34 + sw, -lift), (255, 255, 255), ow, r=10 * s)
+            self.rect(*P(-55, -330), *P(55, -250), pants, ow, r=8 * s)
         else:
             self.poly([P(-55, -330), P(55, -330), P(55, -26), P(4, -26), P(0, -240), P(-4, -26), P(-55, -26)], pants, ow)
             for x0, x1 in [(-68, -5), (5, 68)]:
@@ -171,6 +187,12 @@ class Canvas:
         if arms == "up":
             j = math.sin(t * 9) * 22
             hands = {-1: (-185, -850 + j), 1: (185, -850 - j)}
+        if wam > 0 and arms in ("down", "think", "point", "wave"):
+            hands = dict(hands)
+            for sx in (-1, 1):
+                if arms == "down" or sx == -1:
+                    hx0, hy0 = hands[sx]
+                    hands[sx] = (hx0 - math.sin(wph) * 38 * wam * sx, hy0 - abs(math.sin(wph)) * 6 * wam)
         front, hung = [], []
         for sx in (-1, 1):
             hx, hy_ = hands[sx]
@@ -233,16 +255,41 @@ class Canvas:
             self.ell(*P(sx * 112, hy + 12), 20 * s, 22 * s, SKIN, ow)
         self.ell(*P(0, hy), 112 * s, 112 * s, (75, 72, 78) if soot else SKIN, ow)
         lx, ly = look
+        if look == (0, 0):          # eyes never stay perfectly still
+            lx = 0.35 * math.sin(t * 0.7 + fx * 0.013) + 0.2 * math.sin(t * 1.9 + fx * 0.031)
+            ly = 0.2 * math.sin(t * 0.9 + fx * 0.021)
         ey = hy - 8
         if face in ("smile", "surprised", "think", "sad"):
             r = 17 if face != "surprised" else 21
             for x in (-38, 38):
+                if blink:
+                    self.d.arc([c * SS for c in (*P(x - r, ey - r * 0.8), *P(x + r, ey + r * 0.8))], start=20, end=160, fill=OUT,
+                               width=int(ow * SS))
+                    continue
                 self.ell(*P(x, ey), r * s, r * s, (255, 255, 255), ow)
                 px_, py_ = (6, -6) if face == "think" else (lx * 6, ly * 6)
                 self.ell(*P(x + px_, ey + py_), 8 * s, 8 * s, OUT)
+                self.ell(*P(x + px_ + 3, ey + py_ - 3), 2.6 * s, 2.6 * s, (255, 255, 255))
+            if brows:
+                bw = ow * 0.95
+                for x in (-38, 38):
+                    sx = 1 if x > 0 else -1
+                    if face == "sad":      # inner ends raised: worried, sorrowful
+                        self.line([P(x - 18 * sx, ey - 26), P(x + 18 * sx, ey - 40)], OUT, bw)
+                    elif face == "surprised":
+                        self.d.arc([c * SS for c in (*P(x - 20, ey - 50), *P(x + 20, ey - 28))], start=200, end=340, fill=OUT, width=int(bw * SS))
+                    elif face == "think":
+                        yy = -44 if x > 0 else -30
+                        self.line([P(x - 18, ey + yy + 2), P(x + 18, ey + yy - 2)], OUT, bw)
+                    else:
+                        self.d.arc([c * SS for c in (*P(x - 18, ey - 40), *P(x + 18, ey - 24))], start=200, end=340, fill=OUT, width=int(bw * SS))
+        if face == "cool" and blink:
+            for x in (-38, 38):
+                self.line([P(x - 16, ey + 2), P(x + 16, ey + 2)], OUT, ow)
         if face == "cool":
             for x, br in ((-38, 0), (38, 1)):
-                self.ell(*P(x, ey + 2), 15 * s, 9 * s, OUT)
+                if not blink:
+                    self.ell(*P(x, ey + 2), 15 * s, 9 * s, OUT)
                 self.line([P(x - 20, ey - 8), P(x + 20, ey - 8)], OUT, ow * 1.1)
                 self.line([P(x - 22, ey - 30 + (6 if br == 0 else -2)), P(x + 22, ey - 30 + (0 if br == 0 else -8))], OUT, ow * 1.2)
             self.line([P(-30, hy + 36), P(-12, hy + 46), P(8, hy + 47), P(26, hy + 40), P(38, hy + 28)], OUT, ow * 1.1)

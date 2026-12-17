@@ -478,11 +478,53 @@ HANDS = {"down": {-1: (-106, -262), 1: (106, -262)}, "up": {-1: (-185, -850), 1:
          "shrug": {-1: (-200, -480), 1: (200, -480)}, "hips": {-1: (-72, -345), 1: (72, -345)},
          "bags": {-1: (-150, -400), 1: (150, -400)}}
 
+_MOV = {}
+def auto_walk(key, fx, t, s):
+    """Stride phase from how far a character really moved since the previous frame (frames render in order)."""
+    prev = _MOV.get(key)
+    ph, amt, last = 0.0, 0.0, -9.0
+    if prev:
+        pt, px, ph, amt, last = prev
+        dt = t - pt
+        if 0 < dt < 0.25:
+            dx = abs(fx - px)
+            if dx > 0.5 * s:
+                ph += dx / (150 * s) * math.pi
+                last = t
+                amt = min(1.0, amt + dt * 6)
+            else:
+                amt = max(0.0, amt - dt * 5)
+                if amt > 0:   # finish the step towards a neutral stance
+                    k = round(ph / math.pi) * math.pi
+                    ph += (k - ph) * min(1, dt * 8)
+        else:
+            ph, amt = 0.0, 0.0
+    _MOV[key] = (t, fx, ph, amt, last)
+    return (ph, amt) if amt > 0.02 else None
+
+def blink_at(t, seed):
+    period = 3.1 + (seed % 7) * 0.37
+    ph = (t + seed * 0.61) % period
+    return ph < 0.11 or (seed % 3 == 0 and 0.32 < ph < 0.41)
+
+def mouth(c, hx, my, s, talk, t, beard=False):
+    m = float(talk) if isinstance(talk, float) and not isinstance(talk, bool) else 0.35 + 0.35 * abs(math.sin(t * 11))
+    m = max(0.0, min(1.0, m))
+    if m < 0.1: return
+    c.ell(hx + 2 * s, my, (9 + 4 * m) * s, (2.5 + 7.5 * m) * s, (150, 40, 50), 3.5 * s)
+    if m > 0.45:
+        c.ell(hx + 2 * s, my + (1.5 + 4 * m) * s, (5 + 2 * m) * s, (1.2 + 2 * m) * s, (230, 110, 120))
+
 def head_pos(fx, fy, s, pose='stand'):
     return fx, fy + (-690 + (150 if pose == 'sit' else 0)) * s
 
 def char(c, who, fx, fy, s, t=0.0, watch=False, obey=False, flip=False, talk=False, sweat=False, tears=False, ring=False, **kw):
     r = dict(RECIPES[who]); r.update(kw)
+    seed = sum(map(ord, who))
+    if 'walk' not in r:
+        r['walk'] = auto_walk((who, round(s, 3), round(fy)), fx, t, s)
+    if r.get('face', 'cool') not in ('sleep', 'happy') and 'blink' not in r:
+        r['blink'] = blink_at(t, seed)
     if flip:
         # draw mirrored via temp layer
         tmp = Canvas((0, 0, 0, 0), size=(int(700 * s) + 40, int(1100 * s) + 40), mode="RGBA")
@@ -521,10 +563,11 @@ def char(c, who, fx, fy, s, t=0.0, watch=False, obey=False, flip=False, talk=Fal
         obey_fx(c, fx, fy, s, t, r.get('pose', 'stand'))
     if ring:
         ring_fx(c, fx, fy, s, r.get('pose', 'stand'))
-    if talk and math.sin(t * 22) > -0.2:
+    if talk:
         hx, hy = head_pos(fx, fy, s, r.get('pose', 'stand'))
-        my = hy + (52 if r.get('beard') else 44) * s
-        c.ell(hx + 2 * s, my, 15 * s, (8 + 5 * abs(math.sin(t * 11))) * s, (150, 40, 50), 4 * s)
+        if r.get('walk'): hy -= abs(math.sin(r['walk'][0])) * 9 * r['walk'][1] * s
+        my = hy + (52 if r.get('beard') else 46) * s
+        mouth(c, hx, my, s, talk, t, r.get('beard'))
     if sweat:
         hx, hy = head_pos(fx, fy, s, r.get('pose', 'stand'))
         for k, (dx, dy) in enumerate([(-95, -60), (100, -40)]):
@@ -562,8 +605,17 @@ def pedestrian(c, fx, fy, s, t, seed, face='smile', arms='down', walk=0.0, obey=
         if rnd.random() < 0.6:
             r['dress'] = PED_SHIRTS[rnd.randint(0, len(PED_SHIRTS) - 1)]
     r.update(kw)
-    bob = abs(math.sin(t * 8 + seed)) * 6 * s if walk else 0
+    bob = 0
+    if walk:
+        r['walk'] = (t * 7 + seed, 1.0)
+    else:
+        r['walk'] = auto_walk(('ped', seed), fx, t, s)
+    if face not in ('sleep', 'happy'):
+        r['blink'] = blink_at(t, seed)
     c.aibek(fx, fy - bob, s, t, face=face, arms=arms, **r)
+    if talk:
+        hx, hy = head_pos(fx, fy, s, r.get('pose', 'stand'))
+        mouth(c, hx, hy + 46 * s, s, talk, t)
     if obey:
         obey_fx(c, fx, fy - bob, s, t, r.get('pose', 'stand'))
     if ring:

@@ -41,6 +41,36 @@ def line_info(i):
         out.append((w, acc, acc + d)); acc += d
     return dur, out
 
+class Amp(float):
+    """mouth openness (0..1) that is truthy only while a word is being spoken."""
+    def __new__(cls, v, on):
+        o = float.__new__(cls, v); o.on = on; return o
+    def __bool__(self): return self.on
+
+_env = {}
+def clip_env(i):
+    """loudness envelope of a line's clip at 100 Hz, 0..1 (drives the mouth)."""
+    src, _, l = resolve(i)
+    if src in _env: return _env[src]
+    p = clip_path(src)
+    e = None
+    if os.path.exists(p):
+        import wave
+        w = wave.open(p); d = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
+        n = SR // 100
+        k = len(d) // n
+        if k > 0:
+            r = np.sqrt((d[:k * n].reshape(k, n) ** 2).mean(1))
+            ref = max(1e-4, np.percentile(r, 92))
+            r = np.clip(r / ref, 0, 1.2)
+            sm = np.zeros_like(r); v = 0.0
+            for j, x in enumerate(r):       # fast attack, soft release
+                v = x if x > v else v * 0.72 + x * 0.28
+                sm[j] = v
+            e = np.clip((sm - 0.12) / 0.88, 0, 1)
+    _env[src] = e
+    return e
+
 class ShotCtx:
     def __init__(self, sh):
         self.sh = sh
@@ -56,10 +86,15 @@ class ShotCtx:
     def L(self, i):
         a, b, _ = self.lines[i]; return a, b
     def sp(self, i):
-        if i not in self.lines: return False
+        if i not in self.lines: return Amp(0.0, False)
         a, b, w = self.lines[i]
         t = self.t
-        return any(a + ws - 0.05 <= t <= a + we + 0.05 for _, ws, we in w)
+        on = any(a + ws - 0.05 <= t <= a + we + 0.05 for _, ws, we in w)
+        if not on: return Amp(0.0, False)
+        e = clip_env(i)
+        if e is None: return Amp(0.5 + 0.4 * abs(math.sin(t * 11)), True)
+        j = int((t - a) * 100)
+        return Amp(float(e[j]) if 0 <= j < len(e) else 0.0, True)
     def alt_bg(self):
         if self._alt is None:
             c = new_canvas(); self.sh['alt'](c); self._alt = c.img
@@ -79,6 +114,15 @@ def build():
     return tl, g
 
 # ------------------------------------------------------------------ audio
+def lp(y, fc, passes=3):
+    """numpy-only low-pass: cascaded moving averages (~fc Hz)."""
+    w = max(1, int(0.44 * SR / max(fc, 1) / math.sqrt(passes)))
+    if w <= 1: return y
+    for _ in range(passes):
+        c = np.cumsum(np.concatenate([np.zeros(w), y, np.zeros(w)]))
+        y = ((c[w:] - c[:-w]) / w)[w // 2: w // 2 + len(y)]
+    return y
+
 def synth_sfx(kind, dur):
     n = max(1, int(dur * SR)); t = np.arange(n) / SR
     rnd = np.random.default_rng(abs(hash(kind)) % 1000)
@@ -100,9 +144,9 @@ def synth_sfx(kind, dur):
     if kind in ('boom', 'stamp', 'freeze'):
         f = 50 if kind == 'boom' else 90
         y = np.sin(2 * np.pi * f * t * (1 - t * 0.3)) * np.exp(-t / (0.6 if kind == 'boom' else 0.15))
-        y += rnd.normal(0, 1, n) * np.exp(-t / 0.05) * 0.4
+        y += lp(rnd.normal(0, 1, n), 250) * 3 * np.exp(-t / 0.05) * 0.4
         if kind == 'freeze':
-            y = y * 0.4 + np.sin(2 * np.pi * 3000 * t) * np.exp(-t / 0.4) * 0.15 + np.sin(2 * np.pi * 4500 * t) * np.exp(-t / 0.5) * 0.1
+            y = y * 0.4 + np.sin(2 * np.pi * 1500 * t) * np.exp(-t / 0.4) * 0.1 + np.sin(2 * np.pi * 2250 * t) * np.exp(-t / 0.5) * 0.06
         return y * 0.8
     if kind in ('pop', 'ding', 'obey', 'magic', 'bell'):
         if kind == 'pop':
@@ -118,27 +162,43 @@ def synth_sfx(kind, dur):
             if i < n: y[i:] += np.sin(2 * np.pi * f * t[:n - i]) * np.exp(-t[:n - i] / 0.5)
         return y * 0.18
     if kind in ('whoosh', 'rewind', 'whoop', 'whip'):
-        y = rnd.normal(0, 1, n)
+        # soft air movement: dark filtered noise, no hiss
         k = np.sin(np.pi * np.clip(t / dur, 0, 1)) ** 2
-        y = np.convolve(y, np.ones(30) / 30, mode='same') * k
+        y = lp(rnd.normal(0, 1, n), 420) * 6 * k
         if kind in ('rewind', 'whoop'):
-            y += np.sin(2 * np.pi * np.cumsum(300 + 900 * (t / dur if kind == 'whoop' else 1 - t / dur)) / SR) * k * 0.3
-        return y * 0.6
+            y += np.sin(2 * np.pi * np.cumsum(300 + 600 * (t / dur if kind == 'whoop' else 1 - t / dur)) / SR) * k * 0.25
+        return y * 0.22
     if kind in ('rain', 'wind', 'crowd', 'murmur', 'applause', 'cheer', 'cars', 'engine', 'rise'):
-        y = rnd.normal(0, 1, n)
-        w = {'rain': 3, 'wind': 200, 'crowd': 60, 'murmur': 90, 'applause': 2, 'cheer': 20, 'cars': 120, 'engine': 300, 'rise': 40}[kind]
-        y = np.convolve(y, np.ones(w) / w, mode='same') * math.sqrt(w)
-        if kind == 'applause':
-            y *= (rnd.random(n) < 0.02).astype(float) * 4 + 0.3
-        if kind == 'wind':
-            y *= 0.6 + 0.4 * np.sin(2 * np.pi * 0.3 * t)
-        if kind == 'engine':
-            y = y * 0.3 + np.sin(2 * np.pi * 45 * t) * 0.3
-        if kind == 'rise':
-            y = y * 0.2 + np.sin(2 * np.pi * np.cumsum(200 + 400 * t / dur) / SR) * 0.3
-        fade = np.minimum(1, np.minimum(t / 0.3, (dur - t) / 0.4 + 1e-3))
-        return y * np.clip(fade, 0, 1) * {'rain': 0.25, 'wind': 0.25, 'crowd': 0.3, 'murmur': 0.2, 'applause': 0.3, 'cheer': 0.35,
-                                         'cars': 0.25, 'engine': 0.18, 'rise': 0.5}[kind]
+        fade = np.clip(np.minimum(t / 0.5, (dur - t) / 0.6 + 1e-3), 0, 1)
+        if kind == 'rain':      # soft patter: low noise bed + gentle drops
+            y = lp(rnd.normal(0, 1, n), 700) * 4
+            for k in range(int(dur * 25)):
+                i = int(rnd.uniform(0, dur) * SR); m = min(n - i, 900)
+                if m > 0: y[i:i + m] += np.sin(2 * np.pi * rnd.uniform(500, 1100) * t[:m]) * np.exp(-t[:m] / 0.006) * rnd.uniform(0.1, 0.4)
+            g = 0.12
+        elif kind == 'wind':
+            y = lp(rnd.normal(0, 1, n), 180) * 12 * (0.55 + 0.45 * np.sin(2 * np.pi * 0.23 * t) * np.sin(2 * np.pi * 0.11 * t + 1)); g = 0.1
+        elif kind in ('crowd', 'murmur'):   # distant voices: low babble with syllable-rate wobble
+            y = lp(rnd.normal(0, 1, n), 380) * 7
+            y *= 0.6 + 0.4 * lp(np.abs(rnd.normal(0, 1, n)), 5) * 2
+            g = 0.1 if kind == 'crowd' else 0.07
+        elif kind == 'applause':
+            y = np.zeros(n)
+            for k in range(int(dur * 40)):
+                i = int(rnd.uniform(0, dur) * SR); m = min(n - i, 1200)
+                if m > 0: y[i:i + m] += np.sin(2 * np.pi * rnd.uniform(700, 1400) * t[:m]) * np.exp(-t[:m] / 0.004) * rnd.uniform(0.3, 1)
+            y = lp(y, 1800); g = 0.4
+        elif kind == 'cheer':
+            y = lp(rnd.normal(0, 1, n), 500) * 6 * (0.7 + 0.3 * np.sin(2 * np.pi * 0.8 * t))
+            y += sum(np.sin(2 * np.pi * np.cumsum(f + 60 * np.sin(2 * np.pi * 3 * t + f)) / SR) for f in (330, 415, 494)) * 0.04
+            g = 0.18
+        elif kind == 'cars':
+            y = lp(rnd.normal(0, 1, n), 160) * 14 * (0.5 + 0.5 * np.sin(2 * np.pi * t / 4.5) ** 2); g = 0.09
+        elif kind == 'engine':
+            y = lp(rnd.normal(0, 1, n), 120) * 6 + np.sin(2 * np.pi * 45 * t) * 0.3 + np.sin(2 * np.pi * 90 * t) * 0.1; g = 0.16
+        else:  # rise
+            y = lp(rnd.normal(0, 1, n), 300) * 3 + np.sin(2 * np.pi * np.cumsum(200 + 400 * t / dur) / SR) * 0.3; g = 0.3
+        return y * fade * g
     if kind in ('alarm', 'schoolbell', 'ring'):
         f = {'alarm': 2000, 'schoolbell': 900, 'ring': 1200}[kind]
         y = np.sin(2 * np.pi * f * t) * (np.sin(2 * np.pi * (16 if kind != 'ring' else 20) * t) > 0)
@@ -181,14 +241,20 @@ def synth_sfx(kind, dur):
                 i = int(rnd.uniform(0, 0.6) * SR); m = min(n - i, 4000)
                 if m > 0: y[i:i + m] += np.sin(2 * np.pi * rnd.uniform(3000, 5000) * t[:m]) * np.exp(-t[:m] / 0.04)
             return y * 0.2
-        if kind == 'steps':
+        if kind == 'steps':      # soft heel-toe thumps, no hiss
             y = np.zeros(n)
-            for k in np.arange(0, dur, 0.28):
-                i = int(k * SR); m = min(n - i, 2500)
-                if m > 0: y[i:i + m] += rnd.normal(0, 1, m) * np.exp(-t[:m] / 0.02)
-            return y * 0.3
+            for j, k in enumerate(np.arange(0.05, dur, 0.5)):
+                k += rnd.uniform(-0.02, 0.02)
+                i = int(k * SR); m = min(n - i, 5000)
+                if m <= 0: continue
+                a = rnd.uniform(0.75, 1.0) * (1 if j % 2 else 0.85)
+                th = np.sin(2 * np.pi * (95 + 30 * np.exp(-t[:m] / 0.01)) * t[:m]) * np.exp(-t[:m] / 0.035)
+                i2 = i + int(0.045 * SR); m2 = min(n - i2, 3000)
+                y[i:i + m] += th * a
+                if m2 > 0: y[i2:i2 + m2] += np.sin(2 * np.pi * 140 * t[:m2]) * np.exp(-t[:m2] / 0.02) * a * 0.4
+            return lp(y, 900) * 0.45
         if kind == 'stop':
-            return rnd.normal(0, 1, n) * np.exp(-t / 0.2) * 0.3
+            return lp(rnd.normal(0, 1, n), 400) * 5 * np.exp(-t / 0.25) * 0.25
         if kind == 'meow':
             f = 600 + 300 * np.sin(np.pi * np.clip(t / 0.6, 0, 1))
             return np.sin(2 * np.pi * np.cumsum(f) / SR) * (t < 0.6) * np.sin(np.pi * np.clip(t / 0.6, 0, 1)) * 0.3
@@ -196,10 +262,10 @@ def synth_sfx(kind, dur):
             return sum(np.sin(2 * np.pi * f * t) * ((t > d) & (t < d + 0.2)) for f, d in ((784, 0), (988, 0.2), (1175, 0.4))) * 0.2
         if kind == 'flash':
             y = np.zeros(n)
-            for k in np.arange(0, dur, 0.37):
-                i = int(k * SR); m = min(n - i, 1500)
-                if m > 0: y[i:i + m] += rnd.normal(0, 1, m) * np.exp(-t[:m] / 0.01)
-            return y * 0.25
+            for k in np.arange(0, dur, 0.37):   # camera shutter: soft tonal click
+                i = int(k * SR); m = min(n - i, 2000)
+                if m > 0: y[i:i + m] += (np.sin(2 * np.pi * 1700 * t[:m]) * 0.5 + np.sin(2 * np.pi * 600 * t[:m])) * np.exp(-t[:m] / 0.012)
+            return y * 0.15
         if kind == 'laugh':
             return np.sin(2 * np.pi * 300 * t) * (np.sin(2 * np.pi * 6 * t) > 0.3) * np.exp(-t / 1.0) * 0.12
         if kind == 'flashback':
@@ -215,6 +281,56 @@ def synth_sfx(kind, dur):
         if kind in ('dance', 'dombra', 'music_up'):
             return music_bed({'dance': 'playful', 'dombra': 'warm', 'music_up': 'upbeat'}[kind], dur) * 1.6
     return np.zeros(n)
+
+def _chirp(n0, f0, f1, d, rnd):
+    m = int(d * SR); tt = np.arange(m) / SR
+    f = f0 + (f1 - f0) * (tt / d)
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * tt / d) ** 2
+
+def ambience(kind, dur, seed=0):
+    """quiet, tonal location beds (no hiss)."""
+    n = int(dur * SR); t = np.arange(n) / SR
+    rnd = np.random.default_rng(seed)
+    y = np.zeros(n)
+    def add(sig, at, g):
+        i = int(at * SR); m = min(n - i, len(sig))
+        if m > 0 and i >= 0: y[i:i + m] += sig[:m] * g
+    def birds(rate, g):
+        tt = rnd.uniform(0.3, 2.0)
+        while tt < dur:
+            base = rnd.uniform(2600, 3800)
+            for j in range(rnd.integers(2, 5)):
+                add(_chirp(0, base, base * rnd.uniform(1.15, 1.4), rnd.uniform(0.05, 0.11), rnd), tt + j * rnd.uniform(0.09, 0.16), g * rnd.uniform(0.5, 1))
+            tt += rnd.uniform(1.0, 3.0) / rate
+    def crickets(g):
+        f = rnd.uniform(4200, 4700); tt = rnd.uniform(0, 0.5)
+        while tt < dur:
+            for j in range(3):
+                add(np.sin(2 * np.pi * f * np.arange(int(0.025 * SR)) / SR) * np.hanning(int(0.025 * SR)), tt + j * 0.045, g)
+            tt += rnd.uniform(0.55, 0.8)
+    if kind in ('room', 'room_day', 'room_night'):
+        y += lp(rnd.normal(0, 1, n), 90) * 0.35            # low room tone
+        if kind == 'room_day': birds(0.5, 0.012)
+        if kind == 'room_night': crickets(0.008)
+    elif kind == 'day_out':
+        y += lp(rnd.normal(0, 1, n), 140) * 0.6
+        birds(1.0, 0.03)
+    elif kind in ('street', 'city', 'street_eve'):
+        y += lp(rnd.normal(0, 1, n), 110) * 1.2 * (0.6 + 0.4 * np.sin(2 * np.pi * t / 7.0 + seed) ** 2)
+        y += np.sin(2 * np.pi * 55 * t) * 0.004
+        if kind != 'street_eve': birds(0.35, 0.015)
+        else: crickets(0.006)
+    elif kind == 'night_out':
+        y += lp(rnd.normal(0, 1, n), 100) * 0.5
+        crickets(0.016)
+    elif kind == 'nature':
+        y += lp(rnd.normal(0, 1, n), 160) * 1.0 * (0.5 + 0.5 * np.sin(2 * np.pi * 0.08 * t + seed) ** 2)
+        birds(0.7, 0.025)
+    elif kind == 'river':
+        y += lp(rnd.normal(0, 1, n), 600) * 0.5 * (0.8 + 0.2 * np.sin(2 * np.pi * 0.5 * t))
+        birds(0.5, 0.02)
+    fade = np.clip(np.minimum(t / 0.4, (dur - t) / 0.4), 0, 1)
+    return y * fade
 
 def ks_pluck(f, dur, bright=0.5, seed=0):
     n = int(dur * SR); N = max(2, int(SR / f))
@@ -311,10 +427,26 @@ def mix_audio(tl, total, out):
         if not m or b - a < 0.5: continue
         y = music_bed(m, b - a)
         s = int(a * SR); mus[s:s + len(y)] += y[:n - s]
+    # location ambience, cross-faded per shot run
+    amb = np.zeros(n)
+    af = getattr(SH, 'amb_for', None)
+    if af:
+        cur, start, runs = None, 0.0, []
+        for g, S in tl:
+            a = af(S.sh['id'])
+            if a != cur:
+                if cur: runs.append((cur, start, g))
+                cur, start = a, g
+        runs.append((cur, start, total))
+        for k, (a, st, en) in enumerate(runs):
+            if not a: continue
+            st2 = max(0, st - 0.3); y = ambience(a, en + 0.3 - st2, seed=k)
+            s = int(st2 * SR); amb[s:s + len(y)] += y[:n - s]
     # duck music under voice
     env = np.convolve(np.abs(voice), np.ones(4410) / 4410, mode='same')
     duck = 1 / (1 + env * 25)
-    mix = voice * 1.0 + fx * 0.5 + mus * 0.35 * duck
+    fx = lp(fx, 7000, 2)                       # take the edge off any remaining hiss
+    mix = voice * 1.0 + fx * 0.42 + amb * (0.6 + 0.4 * duck) + mus * 0.35 * duck
     mix = mix / max(1e-6, np.max(np.abs(mix))) * 0.92
     import wave
     w = wave.open(out, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)

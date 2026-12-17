@@ -34,7 +34,12 @@ def DOWN(sec, step=1.0, t0=0.0, floor=0):
         return "00:00:%02d" % v
     return f
 
-SP = lambda S, *ids: any(S.sp(i) for i in ids)
+def SP(S, *ids):
+    v = S.sp(ids[0])
+    for i in ids:
+        v = S.sp(i)
+        if v: return v
+    return v
 
 # ---------------------------------------------------------------- new locations and props
 def L_square_night(c, billboard_on=True, ad=False):
@@ -1245,3 +1250,15 @@ MOODS = {'1': 'tension', '2': 'warm', '3': 'playful', '4': 'playful', '5': 'play
          '8': 'tension', '9': 'warm', '10': 'warm', '11': 'upbeat', '12': 'tension', '13': 'warm', 'CTA': 'upbeat'}
 SILENT = {'1.5', '2.3', '5.3', '5.4', '6.4', '7.3', '7.4', '8.4', '8.5b', '9.1', '9.2', '9.2b', '9.3', '9.4', '12.3', '12.4', '12.5',
           '12.6', '12.7', '12.8', '10.3', '10.3b'}
+
+# location ambience (quiet beds under each shot; see render.ambience)
+_AMB_SCENE = {'1': 'night_out', '2': 'room_night', '3': 'room_day', '4': 'street', '5': 'room_day', '6': 'room_day',
+              '7': 'room_day', '8': 'city', '9': 'room_day', '10': 'nature', '11': 'room', '12': 'night_out', '13': 'room_day'}
+_AMB_SHOT = {'1.5': None, 'CTA': None, '6.2': 'day_out', '6.3': 'day_out', '7.2': None, '8.5b': 'room', '10.3': 'river',
+             '11.2': 'street_eve', '11.2b': 'street_eve', '11.2c': 'street_eve', '11.3': 'night_out', '11.4': 'night_out',
+             '11.5': 'room_night', '11.5b': 'room_night', '13.3': 'room', '4.3': 'room'}
+def amb_for(i):
+    if i in _AMB_SHOT: return _AMB_SHOT[i]
+    for k in sorted(_AMB_SHOT, key=len, reverse=True):
+        if i.startswith(k) and not i[len(k):len(k) + 1].isdigit(): return _AMB_SHOT[k]
+    return _AMB_SCENE.get(i.split('.')[0])
