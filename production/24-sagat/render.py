@@ -10,7 +10,7 @@ E = ease
 HERE = os.path.dirname(os.path.abspath(__file__))
 FPS = 30
 SR = 44100
-LINES = {l['id']: l for l in json.load(open(os.path.join(HERE, 'lines.json')))}
+LINES = {l['id']: l for l in json.load(open(os.path.join(HERE, os.environ.get('LINES_FILE', 'lines.json'))))}
 CLIPS = os.path.join(HERE, 'audio', 'lines')
 
 # ------------------------------------------------------------------ line durations / words
