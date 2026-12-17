@@ -349,7 +349,7 @@ def sub_state(S, t):
 
 def hud_overlay(key, S, t):
     if key in _hud: return _hud[key]
-    if len(_hud) > 400: _hud.clear()
+    if len(_hud) > 40: _hud.clear()
     tag_s, clock_s, cnt_v, sub, logo_on = key
     c = Canvas((0, 0, 0, 0), size=(W, H), mode="RGBA")
     if logo_on: logo(c)
