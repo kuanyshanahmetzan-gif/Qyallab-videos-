@@ -835,6 +835,46 @@ def fg_8_5b(c, t, T, S):
 shot('8.5b', [60, 61], pre=0.4, post=0.8, gap=0.6, bg=L_amb_inside, fg=fg_8_5b, cam=lambda t, T: (1.04 + 0.02 * math.sin(t * 9), 960, 540),
      clock=FIX("08:44:00"), cnt=20, look='cold', sfx=[('siren', 0, 'L61+5'), ('heartbeat', 0, 'L61+5'), ('tick', 'L61', 4)])
 
+def fg_sub(c, t, T, S):
+    """mid-video subscribe reminder at the cliffhanger."""
+    c.rays((200, 40, 50), (225, 70, 70), cx=960, cy=540, n=22, rot=t * 0.35)
+    title_card(c, "Тоқта! Ең қызығы алда...", pop(t, 0.2), 150, 70, (255, 255, 255))
+    title_card(c, "Арнаға ЖАЗЫЛ!", pop(t, 0.8), 270, 104, (255, 214, 40))
+    char(c, 'aibek', 380, 1010, 0.72, t, face='happy' if t > 2.6 else 'smile', arms='point' if t < 2.4 else 'wave', flip=False)
+    # subscribe button
+    k = pop(t, 1.2, 0.3)
+    if k > 0:
+        done = t > 2.6
+        press = 0.94 if 2.45 < t < 2.65 else 1.0
+        bw, bh = 300 * k * press, 70 * k * press
+        col = (110, 110, 120) if done else (230, 30, 40)
+        c.rect(1130 - bw, 560 - bh, 1130 + bw, 560 + bh, col, 6, r=int(40 * k))
+        if k > 0.7:
+            c.text(1130, 563, "ЖАЗЫЛДЫҢ ✓" if done else "ЖАЗЫЛУ", int(64 * k * press), path=FB)
+        # bell
+        if t > 3.0:
+            kb = pop(t, 3.0, 0.3)
+            ang = math.sin(t * 22) * 0.35 * max(0, 1 - (t - 3.3) / 1.2) if t > 3.3 else 0
+            bx, by = 1560, 560
+            c.ell(bx, by, 85 * kb, 85 * kb, (255, 255, 255), 6)
+            sx = math.sin(ang); cx_ = math.cos(ang)
+            def R(x, y): return (bx + (x * cx_ - y * sx) * kb, by + (x * sx + y * cx_) * kb)
+            c.poly([R(-38, 25), R(-30, -15), R(-18, -38), R(0, -45), R(18, -38), R(30, -15), R(38, 25)], (255, 200, 30), 5)
+            c.rect(bx - 46 * kb, by + 22 * kb, bx + 46 * kb, by + 34 * kb, (255, 200, 30), 5, r=6)
+            c.ell(*R(0, 44), 10 * kb, 10 * kb, (255, 200, 30), 5)
+            if t > 3.3: c.text(1560, 700, "қоңыраушаны да бас", 34, path=FB)
+    # cursor
+    if 1.4 < t < 4.6:
+        if t < 2.45: cx, cy = lerp(1700, 1150, E(clamp((t - 1.4) / 1.0))), lerp(950, 590, E(clamp((t - 1.4) / 1.0)))
+        elif t < 3.0: cx, cy = 1150, 590
+        else: cx, cy = lerp(1150, 1580, E(clamp((t - 3.0) / 0.4))), lerp(590, 590, 1)
+        sc = 0.85 if (2.45 < t < 2.65 or 3.45 < t < 3.62) else 1.0
+        c.poly([(cx, cy), (cx, cy + 70 * sc), (cx + 18 * sc, cy + 54 * sc), (cx + 32 * sc, cy + 84 * sc), (cx + 44 * sc, cy + 78 * sc),
+                (cx + 30 * sc, cy + 50 * sc), (cx + 52 * sc, cy + 48 * sc)], (255, 255, 255), 5)
+    if t > 4.0: c.text(1250, 830, "Жаңа бөлімдерді өткізіп алма!", int(58 * pop(t, 4.0)), stroke=6, path=FB)
+shot('8.5c', [], dur=6.5, fg=fg_sub, cam=hold(1.0), hud=False, trans='flash',
+     sfx=[('pop', 0.2, 1), ('pop', 0.8, 1), ('pop', 1.2, 1), ('knock', 2.5, 0.1), ('obey', 2.6, 1), ('bell', 3.0, 2), ('pop', 4.0, 1)])
+
 def fg_8_6(c, t, T, S):
     c.rect(0, 0, W, H, (60, 80, 120))
     glow(c, 960, 500, 700, (255, 210, 90), int(120 * sg(t, S.L(62)[1] - 0.2, S.L(62)[1] + 0.6)))
@@ -1248,13 +1288,13 @@ shot('CTA', [113, 114], pre=0.3, post=1.6, fg=fg_cta, cam=hold(1.0), hud=True, c
 # ---------------------------------------------------------------- music moods
 MOODS = {'1': 'tension', '2': 'warm', '3': 'playful', '4': 'playful', '5': 'playful', '6': 'playful', '7': 'playful',
          '8': 'tension', '9': 'warm', '10': 'warm', '11': 'upbeat', '12': 'tension', '13': 'warm', 'CTA': 'upbeat'}
-SILENT = {'1.5', '2.3', '5.3', '5.4', '6.4', '7.3', '7.4', '8.4', '8.5b', '9.1', '9.2', '9.2b', '9.3', '9.4', '12.3', '12.4', '12.5',
+SILENT = {'8.5c', '1.5', '2.3', '5.3', '5.4', '6.4', '7.3', '7.4', '8.4', '8.5b', '9.1', '9.2', '9.2b', '9.3', '9.4', '12.3', '12.4', '12.5',
           '12.6', '12.7', '12.8', '10.3', '10.3b'}
 
 # location ambience (quiet beds under each shot; see render.ambience)
 _AMB_SCENE = {'1': 'night_out', '2': 'room_night', '3': 'room_day', '4': 'street', '5': 'room_day', '6': 'room_day',
               '7': 'room_day', '8': 'city', '9': 'room_day', '10': 'nature', '11': 'room', '12': 'night_out', '13': 'room_day'}
-_AMB_SHOT = {'1.5': None, 'CTA': None, '6.2': 'day_out', '6.3': 'day_out', '7.2': None, '8.5b': 'room', '10.3': 'river',
+_AMB_SHOT = {'8.5c': None, '1.5': None, 'CTA': None, '6.2': 'day_out', '6.3': 'day_out', '7.2': None, '8.5b': 'room', '10.3': 'river',
              '11.2': 'street_eve', '11.2b': 'street_eve', '11.2c': 'street_eve', '11.3': 'night_out', '11.4': 'night_out',
              '11.5': 'room_night', '11.5b': 'room_night', '13.3': 'room', '4.3': 'room'}
 def amb_for(i):
