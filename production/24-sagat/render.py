@@ -487,7 +487,7 @@ def hud_overlay(key, S, t):
     if logo_on: logo(c)
     if tag_s: tag(c, tag_s)
     if clock_s: timer_hud(c, clock_s, alarm=clock_s.startswith("00:00"))
-    if cnt_v is not None: counter_hud(c, cnt_v, y=170 if tag_s else 112)
+    if cnt_v is not None and os.environ.get('SHOW_CNT'): counter_hud(c, cnt_v, y=170 if tag_s else 112)
     if sub: subtitle(c, list(sub[0]), sub[1])
     im = c.img.resize((W, H), Image.LANCZOS)
     _hud[key] = im
