@@ -42,33 +42,11 @@ for i, x in enumerate(act):
 env = np.repeat(env, hop)[:N]
 
 # ---- music ----
-TR = {k: load(os.path.join(SND, f'm_{k}.mp3')) for k in
-      ['hook', 'play', 'wedding', 'inspire', 'tense', 'sad', 'warm']}
-for k in TR:
-    TR[k] *= 0.1 / rms(TR[k])
-
-# (start, end, track, level)  level 1.0 = normal bed
-CUES = [
-    (0.0, 35.2, 'hook', 1.15),
-    (35.2, 111.6, 'play', 0.8),
-    (111.6, 205.2, 'play', 0.9),
-    (205.2, 240.5, 'inspire', 0.9),
-    (240.5, 284.7, 'play', 0.9),
-    (284.7, 304.6, 'wedding', 1.2),
-    (304.6, 315.2, 'hook', 0.9),
-    (315.2, 323.0, 'tense', 0.9),
-    (323.0, 445.0, 'inspire', 0.9),
-    (445.0, 488.9, 'tense', 1.0),
-    (488.9, 493.5, 'inspire', 0.8),
-    (493.5, 584.0, 'sad', 0.9),
-    (584.0, 630.9, 'tense', 1.0),
-    (630.9, 641.7, 'inspire', 1.0),
-    (641.7, 649.0, 'sad', 0.9),
-    (649.0, 692.2, 'warm', 0.9),
-    (692.2, 700.2, 'play', 0.8),
-    (700.2, TOTAL, 'hook', 1.0),
-]
-XF = 1.2  # crossfade between sections / loop repeats
+# One soft, calm bed under the whole video (the owner found mood-switching music distracting).
+TR = {'calm': load(os.path.join(SND, 'm_calm.mp3'))}
+TR['calm'] *= 0.1 / rms(TR['calm'])
+CUES = [(0.0, TOTAL, 'calm', 1.0)]
+XF = 3.0  # crossfade at loop seams
 
 
 def looped(x, n):
@@ -102,8 +80,8 @@ for s, e_, k, lv in CUES:
 # ending fade
 fo = int(2.5 * SR)
 music[-fo:] *= np.linspace(1, 0, fo)
-# duck: in pauses music ~ -4 dB under voice level, under speech ~ -16 dB
-music *= (0.36 - 0.26 * env)
+# quiet bed: in pauses ~ -14 dB under voice level, under speech ~ -22 dB
+music *= (0.13 - 0.08 * env)
 
 # ---- SFX ----
 FX = {}
