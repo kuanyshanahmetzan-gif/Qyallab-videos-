@@ -2,7 +2,8 @@
 import math, random, os
 from PIL import Image, ImageDraw, ImageFont
 
-W, H, FPS, SS = 1920, 1080, 30, 1.5
+W, H, FPS = 1920, 1080, 30
+SS = float(__import__("os").environ.get("QLAB_SS", "1.5"))   # supersampling (vertical clips use 2.0)
 STATE = {"role": None, "talk": 0.0, "text": "", "t0": 0.0, "T": 0.0}   # set per frame by engine
 OUT = (43, 43, 43)
 SKIN = (246, 197, 154)
