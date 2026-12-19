@@ -1,0 +1,20 @@
+import sys, os, math
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from world import *   # noqa
+import qlab as Q
+c = Canvas((10, 12, 40))
+use(c, bg_space(1))
+rays(c, 0.3, (10, 14, 50), (18, 24, 70), cx=520, cy=560)
+earth(c, 1700, 1050, 420)
+asteroid(c, 1380, 300, 120, 0.4)
+glow(c, 520, 420, 420, (80, 180, 255), 160)
+c.aibek(520, 1640, 1.6, 0, face="surprised", shadow=False)
+eye_glow(c, 520, 1640, 1.6, 0)
+komissia(c, 1750, 1300, 0.75, 0, face="surprised")
+c.text(1180, 560, "IQ", 190, fill=(255, 255, 255), stroke=20, path=FB)
+c.text(1250, 790, "300", 330, fill=(255, 214, 40), stroke=28, path=FB)
+c.rect(900, 930, 1620, 1050, (220, 40, 40), 8, r=30)
+c.text(1260, 990, "ҰБТ 140/140!", 72, fill=WHITE, path=FB)
+im = c.final()
+im.save('/home/user/Qyallab-videos-/out/eger-sen-preview-1920.png')
+im.resize((1280, 720), Image.LANCZOS).save('/home/user/Qyallab-videos-/out/eger-sen-preview.png')

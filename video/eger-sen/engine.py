@@ -7,6 +7,29 @@ from qlab import *   # noqa
 
 TL = json.load(open(D + 'timeline.json'))
 LINES = TL['lines']
+MOUTH = json.load(open(D + 'mouth.json'))
+import qlab as Q
+ROLE = {'mama': 'mama', 'aje': 'aje', 'dauren': 'dauren', 'fr1': 'dauren', 'fr2': 'boy2', 'fr3': 'girl', 'girl': 'girl',
+        'fr4': 'boy2', 'kom': 'komissia', 'dir': 'director', 'saule': 'saule', 'apai': 'rel0', 'agai': 'rel1',
+        'zhenge': 'rel2', 'nagashy': 'rel3', 'apa': 'rel0', 'asaba': 'asaba', 'prof1': 'prof0', 'prof2': 'prof1',
+        'prof3': 'prof2', 'sci': 'prof0', 'ury1': 'thug0', 'ury2': 'thug1'}
+AIBEK = {(0, 1), (1, 3), (1, 5), (1, 7), (1, 12), (2, 7), (2, 10), (2, 15), (2, 17), (2, 25), (3, 10), (3, 13), (3, 15),
+         (3, 16), (4, 7), (4, 9), (4, 10), (4, 12), (4, 19), (4, 20), (4, 21), (4, 22), (4, 26), (4, 28), (5, 3), (5, 8),
+         (5, 14), (6, 7), (7, 1), (7, 8), (7, 9), (8, 1), (8, 2), (8, 3), (8, 4)}
+def set_state(T):
+    cur = None
+    for l in LINES:
+        if l['start'] <= T < l['end']:
+            cur = l
+    st = Q.STATE
+    st['T'] = T
+    if cur is None:
+        st['role'] = None; return
+    role = 'aibek' if (cur['scene'], cur['idx']) in AIBEK else ROLE.get(cur['who'])
+    st['role'] = role; st['text'] = cur['text']; st['t0'] = cur['start']
+    i = int(T * 30)
+    v = MOUTH[i] if i < len(MOUTH) else 0.0
+    st['talk'] = 0.0 if v < 0.12 else min(1.0, v * 1.3)
 FV = "/home/user/Qyallab-videos-/public/fonts/Montserrat-Variable.ttf"
 _f1 = {}
 def f1(size, wt=800):
@@ -22,7 +45,10 @@ class Shot:
     def render(self, T):
         c = Canvas((0, 0, 0))
         t = T - self.start
+        Q.STATE['T'] = T
         self.fn(c, t, self)
+        import world
+        world.draw_bubbles(c)
         z, cx, cy = self.cam(t, self) if self.cam else (1.0, 960, 540)
         return cam_final(c, z, cx, cy)
     @property
@@ -118,6 +144,7 @@ def timer(im, T):
 
 # --- transitions --------------------------------------------------------------
 def frame(shots, T):
+    set_state(T)
     i = 0
     for k, s in enumerate(shots):
         if s.start <= T: i = k

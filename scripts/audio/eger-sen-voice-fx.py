@@ -3,10 +3,10 @@ sys.path.insert(0,'.')
 from seg import S,A,lines,dur
 SR=44100
 V={ # name: (semitones, tempo, extra filter)
- 'mama':(5,1.0,''), 'aje':(4,0.92,'vibrato=f=5.5:d=0.12'), 'dauren':(3,1.05,''),
- 'fr1':(2,1.05,''),'fr2':(4,1.04,''),'fr3':(3,1.05,''),'girl':(6,1.0,''),'fr4':(2.5,1.04,''),
- 'kom':(-3,1.0,''),'dir':(-4,0.97,''),'saule':(5,1.0,''),
- 'apai':(5,1.0,''),'agai':(-3,1.0,''),'zhenge':(6,1.02,''),'nagashy':(-4,0.98,''),'apa':(4,0.93,'vibrato=f=5:d=0.1'),
+ 'mama':(4,1.0,''), 'aje':(3,0.93,''), 'dauren':(3,1.05,''),
+ 'fr1':(2,1.05,''),'fr2':(4,1.04,''),'fr3':(3,1.05,''),'girl':(5,1.0,''),'fr4':(2.5,1.04,''),
+ 'kom':(-3,1.0,''),'dir':(-4,0.97,''),'saule':(4,1.0,''),
+ 'apai':(4,1.0,''),'agai':(-3,1.0,''),'zhenge':(4.5,1.02,''),'nagashy':(-4,0.98,''),'apa':(3,0.93,''),
  'asaba':(-2,1.04,'aecho=0.8:0.6:45:0.22'),
  'prof1':(-4,0.95,''),'prof2':(-3,0.97,''),'prof3':(-5,0.96,''),
  'sci':(-3,1.0,'highpass=f=300,lowpass=f=3400'),
@@ -32,7 +32,9 @@ def load(f):
     return np.frombuffer(r.stdout,dtype=np.float32)
 def proc(x,name):
     st,t,ex=V[name]
-    af=f'rubberband=pitch={2**(st/12):.5f}:tempo={t}:pitchq=quality'+(','+ex if ex else '')
+    p=2**(st/12)
+    # clean resample pitch shift (no phase-vocoder buzz), then restore the speed with atempo
+    af=f'asetrate={int(SR*p)},aresample={SR},atempo={t/p:.5f}'+(','+ex if ex else '')
     r=subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-af',af,'-f','f32le','-'],input=x.tobytes(),capture_output=True,check=True)
     return np.frombuffer(r.stdout,dtype=np.float32)
 log={}

@@ -53,7 +53,7 @@ def s0_compare(c, t, s):
     rays(c, t, (90, 50, 140), (105, 62, 160))
     T = s.start + t
     k1 = seg(T, 10.7, 11.6); k2 = seg(T, 14.1, 15.3)
-    prof(c, 330, 900, 0.62, t, face="smile", variant=1)
+    einstein(c, 330, 900, 0.62, t, face="smile")
     label(c, 330, 300, "Эйнштейн", 36)
     bar(c, 560, 860, 200, 560, 160 / 300, (120, 170, 240), "", "~160", k1)
     bar(c, 1160, 860, 200, 560, 1.0, (255, 120, 60), "", "300", k2)
@@ -162,8 +162,7 @@ SH.append(Shot(39.6, 46.37, s1_ceiling, cam=push(1.05, 1.0, 900, 560, 1000, 520)
 def s1_hall(c, t, s):
     use(c, bg_hall())
     x = lerp(350, 820, t / 2.6)
-    mama(c, x, 980 - abs(math.sin(t * 8)) * 10, 0.85, t, face="smile", arms="hips")
-    c.bubble(x + 260, 230, "Айбек! Тұр!", 46, tail=(-1, 1))
+    mama(c, x, 980, 0.85, t, face="smile", walk=t * 7)
 SH.append(Shot(46.37, 48.91, s1_hall, cam=push(1.0, 1.06), trans='whip'))
 
 def s1_whisper(c, t, s):
@@ -186,11 +185,11 @@ def s1_split(c, t, s):
     k = seg(T, 53.2, 56.3)
     bed(L_, 40, 560, 900)
     L_.rect(70, 650, 530, 720, (60, 120, 190), 6, r=10)   # neatly folded blanket
-    aibek(L_, lerp(300, 720, k), 960, 0.7, t, face="cool", arms="hips" if k > 0.5 else "down")
+    aibek(L_, lerp(300, 720, k), 960, 0.7, t, face="cool", walk=(t * 9 if 0 < k < 1 else None))
     speedlines(L_, t, (255, 255, 255), 16, 480, 540)
     R_ = Canvas((0, 0, 0), size=(960, 1080))
     R_.img = bg_hall().crop((int(960 * SS), 0, int(1920 * SS), int(1080 * SS))).copy(); R_.d = ImageDraw.Draw(R_.img)
-    mama(R_, lerp(80, 520, seg(T, 53.0, 56.6)), 980 - abs(math.sin(t * 8)) * 10, 0.8, t)
+    mama(R_, lerp(80, 520, (T - 53.0) / 3.6), 980, 0.8, t, walk=t * 5.5)
     c.img.paste(L_.img, (0, 0)); c.img.paste(R_.img, (int(960 * SS), 0)); c.d = ImageDraw.Draw(c.img)
     c.rect(952, 0, 968, 1080, WHITE)
     cur = None
@@ -208,8 +207,6 @@ def s1_door(c, t, s):
     c.rect(210, 650, 690, 720, (60, 120, 190), 6, r=10)
     T = s.start + t
     mama(c, 1670, 960, 0.8, t, face="surprised")
-    if T > 57.0:
-        c.bubble(1670, 210, "?!", 60)
     aibek(c, 980, 960, 0.85, t, face="cool", arms="hips")
 SH.append(Shot(56.59, 59.53, s1_door, cam=push(1.0, 1.04, 1200, 540), trans='flash', tdur=0.25))
 

@@ -3,6 +3,7 @@ import math, random, os
 from PIL import Image, ImageDraw, ImageFont
 
 W, H, FPS, SS = 1920, 1080, 30, 1.5
+STATE = {"role": None, "talk": 0.0, "text": "", "t0": 0.0, "T": 0.0}   # set per frame by engine
 OUT = (43, 43, 43)
 SKIN = (246, 197, 154)
 TEAL = (9, 142, 149)
@@ -136,13 +137,17 @@ class Canvas:
         self.line([a, b], col, w * s)
     def aibek(self, fx, fy, s, t=0.0, face="cool", arms="down", pose="stand", look=(0, 0), phone=False,
               shirt=TEAL, prop=None, cap=True, pants=NAVY, dress=None, scarf=False, tie=False, glasses=False,
-              hair=(70, 50, 40), ornament=True, soot=False, long_hair=False, beard=False, hat=None, chapan=None):
+              hair=(70, 50, 40), ornament=True, soot=False, long_hair=False, beard=False, hat=None, chapan=None,
+              walk=None, talk=0.0, shadow=True, mustache=None, wild_hair=None):
         """Slim Aibek (master reference build); feet at (fx, fy); s = px per unit (≈830 units tall incl. cap)."""
         def P(x, y): return (fx + x * s, fy + y * s)
         if dress: shirt = dress   # no teal showing at the collar of a dress
         ac, aw = (chapan, 22) if chapan else (SKIN, 20)   # arm colour/width (approved thicker arms) (chapan = long sleeves)
         ow = 6.5 * s
         dy = 0
+        if shadow and pose != "sit":
+            self.soft_shadow(fx, fy, 95 * s, 16 * s)
+        sw = math.sin(walk) if walk is not None else 0.0
         if pose == "sit":
             dy = 150
             self.rect(*P(-56, -180), *P(56, -98), pants, ow, r=10 * s)
@@ -151,8 +156,18 @@ class Canvas:
                 self.rect(*P(sx * 35 - 31, -36), *P(sx * 35 + 31, 0), (255, 255, 255), ow, r=12 * s)
         elif dress:
             for sx in (-1, 1):
-                self.limb(P(sx * 30, -140), P(sx * 30, -34), s, 14)
-                self.rect(*P(sx * 34 - 30, -38), *P(sx * 34 + 30, 0), (60, 50, 50), ow, r=14 * s)
+                k = sx * sw * 30
+                lift = max(0.0, sx * math.cos(walk)) * 14 if walk is not None else 0
+                self.limb(P(sx * 30, -140), P(sx * 30 + k, -34 - lift), s, 14)
+                self.rect(*P(sx * 34 - 30 + k, -38 - lift), *P(sx * 34 + 30 + k, -lift), (60, 50, 50), ow, r=14 * s)
+        elif walk is not None:   # natural walk: two legs swinging from the hips
+            self.rect(*P(-55, -330), *P(55, -250), pants, ow, r=8 * s)
+            for sx in (-1, 1):
+                k = sx * sw * 60
+                lift = max(0.0, sx * math.cos(walk)) * 22
+                hip, foot = P(sx * 27, -270), P(sx * 27 + k, -26 - lift)
+                self.line([hip, foot], OUT, 62 * s); self.line([hip, foot], pants, 50 * s)
+                self.rect(foot[0] - 36 * s, foot[1] - 4 * s, foot[0] + 36 * s, foot[1] + 26 * s, (255, 255, 255), ow, r=10 * s)
         else:
             self.poly([P(-55, -330), P(55, -330), P(55, -26), P(4, -26), P(0, -240), P(-4, -26), P(-55, -26)], pants, ow)
             for x0, x1 in [(-68, -5), (5, 68)]:
@@ -168,6 +183,10 @@ class Canvas:
                  "shrug": {-1: (-200, -480), 1: (200, -480)},
                  "hips": {-1: (-72, -345), 1: (72, -345)},
                  "bags": {-1: (-150, -400), 1: (150, -400)}}[arms]
+        if walk is not None and arms in ("down", "think", "point", "wave"):
+            hx_, hy__ = hands[-1]; hands = dict(hands); hands[-1] = (hx_ + sw * 50, hy__)
+            if arms == "down":
+                hx_, hy__ = hands[1]; hands[1] = (hx_ - sw * 50, hy__)
         if arms == "up":
             j = math.sin(t * 9) * 22
             hands = {-1: (-185, -850 + j), 1: (185, -850 - j)}
@@ -307,6 +326,14 @@ class Canvas:
                        P(88, hy + 110), P(50, hy + 165), P(0, hy + 190), P(-50, hy + 165), P(-88, hy + 110)], bc, ow)
             self.poly([P(-50, hy + 52), P(-10, hy + 36), P(0, hy + 44), P(10, hy + 36), P(50, hy + 52), P(30, hy + 64),
                        P(0, hy + 56), P(-30, hy + 64)], bc, ow * 0.8)
+        if talk > 0.08:   # lip-sync: open mouth driven by the voice level
+            if not beard:
+                self.ell(*P(0, hy + 54), 38 * s, 21 * s, (75, 72, 78) if soot else SKIN)
+            self.ell(*P(0, hy + 54), (16 + 6 * talk) * s, (4 + 17 * talk) * s, (150, 40, 50), ow * 0.8)
+            if talk > 0.4:
+                self.ell(*P(0, hy + 54 + (2 + 10 * talk)), 9 * s, 4 * s, (235, 120, 120))
+        if mustache:
+            self.poly([P(-38, hy + 44), P(-8, hy + 32), P(0, hy + 38), P(8, hy + 32), P(38, hy + 44), P(22, hy + 52), P(0, hy + 46), P(-22, hy + 52)], mustache, ow * 0.8)
         if glasses:
             for x in (-38, 38):
                 self.d.ellipse([c * SS for c in (*P(x - 26, ey - 24), *P(x + 26, ey + 24))], outline=OUT, width=int(ow * 1.2 * SS))
@@ -322,6 +349,14 @@ class Canvas:
             self.d.chord([c * SS for c in (*P(-114, hy - 118), *P(114, hy + 40))], start=180, end=360, fill=hair,
                          outline=OUT, width=int(ow * SS))
             self.poly([P(-110, hy - 40), P(-40, hy - 70), P(40, hy - 76), P(110, hy - 40), P(112, hy - 50), P(0, hy - 120), P(-112, hy - 50)], hair)
+            if wild_hair:
+                for k in range(11):
+                    a = math.pi * (0.95 + k * 0.11)
+                    cx_, cy_ = math.cos(a) * 125, hy - 30 + math.sin(a) * 105
+                    self.ell(*P(cx_, cy_), 34 * s, 26 * s, wild_hair, ow * 0.8)
+                for sx in (-1, 1):
+                    self.ell(*P(sx * 128, hy + 10), 26 * s, 40 * s, wild_hair, ow * 0.8)
+                self.d.chord([c * SS for c in (*P(-114, hy - 118), *P(114, hy + 40))], start=180, end=360, fill=hair)
             if long_hair:   # side fringe framing the face
                 self.poly([P(-108, hy - 50), P(-20, hy - 92), P(-60, hy - 40), P(-100, hy + 10)], hair)
             if hat == "skullcap":   # Kazakh тақия: white dome with dark embroidery
@@ -346,6 +381,16 @@ class Canvas:
         self.poly([P(40, hy - 62), P(120, hy - 70), P(178, hy - 58), P(160, hy - 52), P(110, hy - 56), P(50, hy - 46)], YEL)
         self.ell(*P(0, hy - 156), 9 * s, 9 * s, YEL, ow)
 
+    def soft_shadow(self, x, y, rx, ry, a=70):
+        box = [int((x - rx) * SS), int((y - ry) * SS), int((x + rx) * SS), int((y + ry) * SS)]
+        W_, H_ = self.img.size
+        box = [max(0, box[0]), max(0, box[1]), min(W_, box[2]), min(H_, box[3])]
+        if box[2] <= box[0] or box[3] <= box[1]: return
+        reg = self.img.crop(box)
+        m = Image.new('L', reg.size, 0)
+        ImageDraw.Draw(m).ellipse([int((x - rx) * SS) - box[0], int((y - ry) * SS) - box[1], int((x + rx) * SS) - box[0], int((y + ry) * SS) - box[1]], fill=a)
+        reg.paste((20, 20, 30), (0, 0), m)
+        self.img.paste(reg, box[:2])
     def aibek_rot(self, cx, cy, s, angle, t=0.0, **kw):
         """Draw Aibek rotated by `angle` degrees (CCW) around his body centre placed at (cx, cy)."""
         tmp = Canvas((0, 0, 0, 0), size=(1000, 1000), mode="RGBA")

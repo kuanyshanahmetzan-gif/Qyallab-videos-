@@ -53,9 +53,15 @@ def bg_street():
         c.rect(790 + i * 85, 430, 850 + i * 85, 500, (120, 170, 220), 4)
     c.rect(950, 580, 1030, 700, (150, 100, 60), 5)
     c.rect(1140, 300, 1146, 380, OUT); c.rect(1146, 300, 1200, 334, (0, 175, 202))
-    c.rect(0, 700, 1920, 760, (200, 200, 205)); c.rect(0, 760, 1920, 1080, (90, 90, 100))
+    c.rect(0, 690, 1920, 715, (200, 200, 205))
+    c.rect(0, 715, 1920, 880, (90, 90, 100))
     for k in range(10):
-        c.rect(k * 220 + 20, 910, k * 220 + 140, 924, WHITE)
+        c.rect(k * 220 + 20, 792, k * 220 + 140, 803, WHITE)
+    c.rect(0, 870, 1920, 892, (170, 170, 175), 4)
+    c.rect(0, 892, 1920, 1080, (215, 200, 180))
+    for k in range(16):
+        c.line([(k * 130, 892), (k * 130 - 60, 1080)], (190, 175, 155), 3)
+    c.line([(0, 980), (1920, 980)], (190, 175, 155), 3)
     for x in (120, 1600):
         c.rect(x - 8, 520, x + 8, 720, (110, 80, 50)); c.ell(x, 500, 80, 90, (80, 160, 90), 5)
     return c.img
@@ -75,9 +81,9 @@ def traffic(c, t, labels=False):
     plates = ["123 ABC 02", "505 KZT 02", "888 AAA 02", "042 QAZ 02"]
     for k in range(4):
         x = (k * 600 + t * 260) % 2600 - 300
-        car(c, x, 880, cols[k], 0.9, plates[k])
+        car(c, x, 858, cols[k], 1.25, plates[k])
         if labels:
-            label(c, x, 700, plates[k], 26, bg=(40, 80, 150))
+            label(c, x, 580, plates[k], 26, bg=(40, 80, 150))
 
 @lru_cache(None)
 def bg_canteen():
@@ -277,12 +283,13 @@ def scientist_grid(c, x, y, w, h, t, ast=False):
 def walk(c, t, who2=False, labels=True):
     use(c, bg_street())
     clouds(c, t, 120, 3)
-    van(c, 1650, 760, 0.55, False)
-    label(c, 1650, 560, "777 QYL 02", 26, bg=(30, 30, 30), sc=1 if labels else 0)
-    aibek(c, 760 + 8 * math.sin(t * 6), 760 - abs(math.sin(t * 8)) * 8, 0.55, t, face="cool")
-    if who2:
-        dauren(c, 980, 760 - abs(math.sin(t * 8 + 1)) * 8, 0.55, t, face="happy")
+    van(c, 1650, 858, 0.75, False)
+    label(c, 1650, 520, "777 QYL 02", 26, bg=(30, 30, 30), sc=1 if labels else 0)
     traffic(c, t, labels)
+    x = 380 + (t % 8) * 120
+    aibek(c, x, 1035, 0.68, t, face="cool", walk=t * 6.5)
+    if who2:
+        dauren(c, x + 250, 1035, 0.68, t, face="happy", walk=t * 6.5 + 1.2)
 add(2, 1, lambda c, t, s: walk(c, t), cam=push(1.0, 1.05), trans='dip')
 add(2, 2, lambda c, t, s: walk(c, t + 8, True, False), cam=push(1.0, 1.3, 960, 540, 880, 430))
 def s2_joke(c, t, s):
@@ -448,17 +455,17 @@ def wedding(c, t, mic=True, aface="cool", lights=False):
     if lights: party_lights(c, t)
     for k, x in enumerate([200, 330, 1600, 1740]):
         relative(c, x, 1060, 0.6, t + k, k, face="happy" if lights else "smile")
-    relative(c, 760, 1000, 0.78, t, 1, face="happy", arms="phone" if mic else "up")   # асаба
+    relative(c, 760, 1000, 0.78, t, 1, face="happy", arms="phone" if mic else "up", role="asaba")   # асаба
     if mic: c.ell(760, 620, 16, 22, (40, 40, 45), 4)
     aibek(c, 1160, 1000, 0.78, t, face=aface)
 add(3, 11, lambda c, t, s: wedding(c, t), until=(3, 13), cam=push(1.0, 1.2, 960, 540, 960, 500), trans='flash')
 def s3_money(c, t, s):
     wedding(c, t)
-    label(c, 960, 140, "2 340 000 ₸", 80, bg=(30, 120, 70), sc=P(s, t))
+    label(c, 520, 140, "2 340 000 ₸", 70, bg=(30, 120, 70), sc=P(s, t))
     for k in range(3):
-        x = 700 + k * 260
-        c.rect(x - 90, 300, x + 90, 420, WHITE, 5, r=6); c.poly([(x - 90, 300), (x, 370), (x + 90, 300)], (230, 230, 230), 4)
-        c.text(x, 450, "бос", 34, fill=WHITE, stroke=5, path=FB) if t > 2.5 else None
+        x = 1480 + k * 170
+        c.rect(x - 70, 240, x + 70, 330, WHITE, 5, r=6); c.poly([(x - 70, 240), (x, 290), (x + 70, 240)], (230, 230, 230), 4)
+        c.text(x, 360, "бос", 30, fill=WHITE, stroke=5, path=FB) if t > 2.5 else None
 add(3, 13, s3_money, cam=push(1.0, 1.06))
 add(3, 14, lambda c, t, s: wedding(c, t, False, "happy", True), cam=shake(still(1.05), 4), trans='flash')
 def s3_sub(c, t, s):
@@ -500,7 +507,7 @@ def s4_media(c, t, s):
         x = 1250 + k * 170; y = 300 + k * 40
         c.rect(x, y, x + 200, y + 130, WHITE, 5); c.poly([(x, y), (x + 100, y + 70), (x + 200, y)], (230, 230, 230), 4)
         c.text(x + 100, y + 100, ["Oxford", "MIT", "ETH"][k], 26, fill=OUT, path=FB)
-    label(c, 1450, 820, "«Ақылды Айбектен ақшалы кеңес» — ЖАЛҒАН!", 34, bg=(200, 50, 50), sc=P(s, t, 0.3, 6.0))
+    label(c, 1400, 680, "«Ақылды Айбектен ақшалы кеңес» — ЖАЛҒАН!", 34, bg=(200, 50, 50), sc=P(s, t, 0.3, 6.0))
 add(4, 3, s4_media, cam=push(1.0, 1.05))
 def lecture(c, t, board=(), pface="surprised", aface="cool", aarms="point"):
     use(c, bg_hall_lecture())
@@ -629,7 +636,7 @@ def s4_dark(c, t, s):
 add(4, 23, s4_dark, cam=push(1.0, 1.08), trans='dip')
 def s4_grab(c, t, s):
     use(c, bg_street())
-    van(c, 1350, 900, 0.9, False)
+    van(c, 1450, 858, 0.85, False)
     thug(c, 600, 1000, 0.78, t, face="smile", arms="point"); thug(c, 1000, 1000, 0.78, t, variant=1)
     aibek(c, 800, 1000, 0.78, t, face="think")
 add(4, 24, s4_grab, cam=push(1.0, 1.08))
@@ -696,7 +703,7 @@ def s5_know(c, t, s):
 add(5, 4, s5_know, until=(5, 6), cam=push(1.0, 1.05), trans='whip')
 def s5_leave(c, t, s):
     use(c, bg_street())
-    dauren(c, lerp(1100, 1500, t / s.dur), 1000, 0.8, t, face="sad")
+    dauren(c, 1100 + t * 140, 1000, 0.8, t, face="sad", walk=t * 6)
     aibek(c, 600, 1000, 0.8, t, face="sad")
 add(5, 6, s5_leave, cam=push(1.0, 1.06))
 def s5_palau(c, t, s, face_m="smile", lecture_=False):

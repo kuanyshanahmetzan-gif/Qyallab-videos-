@@ -2,7 +2,7 @@ import sys, os, subprocess, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import engine as E, all as A
 SR = 44100
-r = subprocess.run(['ffmpeg','-v','error','-i','/home/user/Qyallab-videos-/out/eger-sen-tolyk-dauys-v2.mp3','-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True)
+r = subprocess.run(['ffmpeg','-v','error','-i','/home/user/Qyallab-videos-/out/eger-sen-voice-v3.mp3','-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True)
 voice = np.frombuffer(r.stdout, dtype=np.float32).copy()
 total = int((E.TL['total'] + 2.0) * SR)
 out = np.zeros(total, np.float32); out[:len(voice)] = voice[:total]
