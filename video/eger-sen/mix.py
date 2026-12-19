@@ -82,6 +82,9 @@ fo = int(2.5 * SR)
 music[-fo:] *= np.linspace(1, 0, fo)
 # quiet bed: in pauses ~ -14 dB under voice level, under speech ~ -22 dB
 music *= (0.13 - 0.08 * env)
+MUSIC = False  # the owner chose voice + sound effects only, no music
+if not MUSIC:
+    music[:] = 0
 
 # ---- SFX ----
 FX = {}
