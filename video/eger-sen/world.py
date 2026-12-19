@@ -22,6 +22,7 @@ def _short(txt):
 def _say(c, role, x, y, s, pose="stand"):
     """returns mouth openness for `role`; queues a cloud with its words above the head."""
     st = Q.STATE
+    FRAME_CHARS.append((x, y, s, role))
     if role is None or st["role"] != role:
         return 0.0
     top = y - (845 - (150 if pose == "sit" else 0)) * s
@@ -29,14 +30,19 @@ def _say(c, role, x, y, s, pose="stand"):
     return st["talk"]
 
 BUBBLES = []
+FRAME_CHARS = []    # (x, feet_y, scale, role) of every character drawn this frame (used by vertical reframing)
+DRAWN_BUBBLES = []  # (head_x, bubble_x, bubble_w) of clouds drawn this frame
+VWIN = None         # (x0, x1) visible world window when rendering 9:16 parts; clouds are kept inside it
 def draw_bubbles(c):
+    DRAWN_BUBBLES.clear()
     T = Q.STATE["T"]
     for x, top, txt, t0 in BUBBLES:
         k = pop(T, t0 + 0.15, 0.3)
         if k <= 0: continue
         size = 34
-        bw = min(560, c.tw(txt, size) + 90)
-        lines = c.wrap(txt, size, 500)
+        mw = 500 if VWIN is None else min(500, (VWIN[1] - VWIN[0]) - 150)
+        bw = min(mw + 60, c.tw(txt, size) + 90)
+        lines = c.wrap(txt, size, mw)
         bh = len(lines) * size * 1.25 + 60
         by = top - 40 - bh / 2
         bx = x
@@ -44,7 +50,13 @@ def draw_bubbles(c):
             by = max(40 + bh / 2, top + bh / 2)
             bx = x + (bw / 2 + 140) * (1 if x < 960 else -1)
         bx = clamp(bx, bw / 2 + 30, 1890 - bw / 2)
-        thought(c, bx, by, txt, size, sc=k, tail=((1 if x < bx else -1) * 0.0, 1))
+        if VWIN is not None:
+            if by - bh / 2 < 40:
+                by = 40 + bh / 2
+            hw = bw * 0.45 + bh * 0.38 + 12   # real half-width of the cloud outline
+            bx = clamp(x, VWIN[0] + hw, VWIN[1] - hw)
+        DRAWN_BUBBLES.append((x, bx, bw))
+        thought(c, bx, by, txt, size, maxw=mw + 20, sc=k, tail=((1 if x < bx else -1) * 0.0, 1))
     BUBBLES.clear()
 
 def aibek(c, x, y, s, t=0, role="aibek", **kw):
@@ -288,11 +300,11 @@ def label(c, x, y, s, size=34, fill=(255, 255, 255), bg=(30, 30, 40), sc=1.0):
     c.rect(x - w / 2, y - size * 0.85, x + w / 2, y + size * 0.85, bg, 5, r=size * 0.6)
     c.text(x, y, s, size, fill=fill, path=FB)
 
-def thought(c, x, y, s, size=38, sc=1.0, tail=(-1, 1)):
+def thought(c, x, y, s, size=38, sc=1.0, tail=(-1, 1), maxw=520):
     """cloud-shaped thought bubble."""
     if sc <= 0.02: return
     size *= sc
-    lines = c.wrap(s, size, 520 * sc)
+    lines = c.wrap(s, size, maxw * sc)
     wmax = max(c.tw(l, size) for l in lines)
     bw, bh = wmax + 90 * sc, len(lines) * size * 1.25 + 60 * sc
     for k in range(10):
