@@ -148,6 +148,8 @@ class Canvas:
         dy = 0
         if shadow and pose != "sit":
             self.soft_shadow(fx, fy, 95 * s, 16 * s)
+        if walk is None and pose != "sit":   # breathing: a slow, tiny rise and fall so nobody stands frozen
+            fy += math.sin(STATE.get("T", 0.0) * 2.3 + fx * 0.013) * 3.5 * s
         sw = math.sin(walk) if walk is not None else 0.0
         if pose == "sit":
             dy = 150
@@ -192,10 +194,16 @@ class Canvas:
             j = math.sin(t * 9) * 22
             hands = {-1: (-185, -850 + j), 1: (185, -850 - j)}
         front, hung = [], []
+        lifted = {}   # side -> (pivot, direction) for arms that leave the hanging sleeve: they get a turned sleeve
         for sx in (-1, 1):
             hx, hy_ = hands[sx]
             hang = arms in ("down", "bags") or (arms in ("think", "point", "wave") and sx == -1)
             sh = (sx * 90, Y(-492)) if hang else (sx * 88, Y(-525))
+            if not hang and not (arms in ("phone", "think") and (arms == "phone" or sx == 1)):
+                sh = (sx * 80, Y(-530))
+                jx, jy = (sx * 150, Y(-415)) if arms == "hips" else (hx, Y(hy_))
+                dx, dy_ = jx - sh[0], jy - sh[1]; dl = math.hypot(dx, dy_) or 1
+                lifted[sx] = (sh, (dx / dl, dy_ / dl))
             if arms in ("phone", "think") and (arms == "phone" or sx == 1):
                 el = (sx * 100, Y(-370))
                 self.limb(P(*sh), P(*el), s, aw, ac)
@@ -210,15 +218,34 @@ class Canvas:
                 self.ell(*P(hx, Y(hy_)), 20 * s, 20 * s, SKIN, ow)
                 hung.append((sh, (hx, Y(hy_))))
         # shirt: narrow straight torso, rounded sloping shoulders, short sleeves; clear gap under the arms
-        self.poly([P(-30, Y(-578)), P(30, Y(-578)), P(55, Y(-574)), P(80, Y(-562)), P(95, Y(-546)), P(102, Y(-528)),
-                   P(106, Y(-505)), P(107, Y(-474)), P(72, Y(-470)), P(68, Y(-462)), P(68, Y(-321)),
-                   P(-68, Y(-321)), P(-68, Y(-462)), P(-72, Y(-470)), P(-107, Y(-474)), P(-106, Y(-505)),
-                   P(-102, Y(-528)), P(-95, Y(-546)), P(-80, Y(-562)), P(-55, Y(-574))], shirt, ow)
-        self.line([P(-72, Y(-470)), P(-68, Y(-505))], OUT, ow * 0.8); self.line([P(72, Y(-470)), P(68, Y(-505))], OUT, ow * 0.8)
+        def side(sx):   # one side of the shirt, collar -> hem; a lifted arm's side has no hanging sleeve
+            pts = [(30, -578), (55, -574), (80, -562), (95, -546), (102, -528), (106, -505), (107, -474), (72, -470), (68, -462), (68, -321)] \
+                if sx not in lifted else [(30, -578), (55, -574), (76, -563), (86, -546), (82, -518), (71, -482), (68, -462), (68, -321)]
+            return [P(sx * x, Y(y)) for x, y in pts]
+        self.poly(side(1) + side(-1)[::-1], shirt, ow)
+        def sleeves(col):
+            for sx in (-1, 1):
+                if sx in lifted:   # a short sleeve turned along the raised arm
+                    (px0, py0), (ux, uy) = lifted[sx]
+                    nx, ny = -uy, ux
+                    L0, L1, hw = -8, 78, 40
+                    q = [(px0 + ux * L0 + nx * hw, py0 + uy * L0 + ny * hw), (px0 + ux * L1 + nx * hw * 0.92, py0 + uy * L1 + ny * hw * 0.92),
+                         (px0 + ux * L1 - nx * hw * 0.92, py0 + uy * L1 - ny * hw * 0.92), (px0 + ux * L0 - nx * hw, py0 + uy * L0 - ny * hw)]
+                    self.poly([P(*v) for v in q], col, ow)
+                    self.ell(*P(px0 - ux * 6, py0 - uy * 6), 36 * s, 36 * s, col)
+                    self.line([P(*q[1]), P(*q[2])], OUT, ow)
+                    self.line([P(*q[0]), P(*q[1])], OUT, ow); self.line([P(*q[2]), P(*q[3])], OUT, ow * 0.6)
+                else:
+                    self.line([P(sx * 72, Y(-470)), P(sx * 68, Y(-505))], OUT, ow * 0.8)
+        if not dress: sleeves(shirt)
         self.d.arc([c * SS for c in (*P(-30, Y(-598)), *P(30, Y(-562)))], start=20, end=160, fill=OUT, width=int(ow * 0.8 * SS))
         if dress:
-            self.poly([P(-80, Y(-562)), P(80, Y(-562)), P(102, Y(-528)), P(107, Y(-474)), P(72, Y(-470)), P(105, Y(-130)),
-                       P(-105, Y(-130)), P(-72, Y(-470)), P(-107, Y(-474)), P(-102, Y(-528))], dress, ow)
+            def dside(sx):
+                pts = [(80, -562), (102, -528), (107, -474), (72, -470), (105, -130)] if sx not in lifted else \
+                      [(76, -563), (86, -546), (82, -518), (71, -482), (105, -130)]
+                return [P(sx * x, Y(y)) for x, y in pts]
+            self.poly(dside(1) + dside(-1)[::-1], dress, ow)
+            sleeves(dress)
         if chapan:
             for sx in (-1, 1):
                 self.poly([P(sx * 14, Y(-578)), P(sx * 55, Y(-576)), P(sx * 86, Y(-562)), P(sx * 100, Y(-540)),
@@ -273,7 +300,12 @@ class Canvas:
                 self.poly([P(x - 28, ey - 24 - lift), P(x + 24, ey - 30 - lift), P(x + 26, ey - 22 - lift), P(x - 26, ey - 18 - lift)], BROW)
             else:
                 self.poly([P(x - 26, ey - 30 - lift), P(x + 28, ey - 26 - lift), P(x + 26, ey - 20 - lift), P(x - 24, ey - 22 - lift)], BROW)
+        _T = STATE.get("T", 0.0)
+        blink = ((_T + (fx % 97) * 0.037) % 3.9) < 0.13
         def eye(x, ry=13, rx=23, lid=False, px=0, py=0):
+            if blink:
+                self.d.arc([c * SS for c in (*P(x - 20, ey - 10), *P(x + 20, ey + 10))], start=20, end=160, fill=OUT, width=int(ow * SS))
+                return
             self.ell(*P(x, ey), rx * s, ry * s, (255, 255, 255), ow * 0.7)
             ir = min(11, ry - 1)
             ix, iy = x + px, ey + (3 if lid else 0) + py
@@ -283,6 +315,40 @@ class Canvas:
             if lid:   # half-closed upper lid = the "cool" look
                 self.d.chord([c * SS for c in (*P(x - 25, ey - 17), *P(x + 25, ey + 9))], start=180, end=360, fill=SKIN)
                 self.line([P(x - 24, ey - 4), P(x + 24, ey - 4)], OUT, ow * 1.15)
+        if face == "pain":   # squeezed eyes, raised inner brows, grimace with teeth, tears
+            brow(-40, sad=True); brow(40, sad=True)
+            for x, k in ((-40, 1), (40, -1)):
+                self.line([P(x - 18 * k, ey - 12), P(x + 14 * k, ey), P(x - 18 * k, ey + 12)], OUT, ow * 1.2)
+            self.rect(*P(-36, hy + 40), *P(36, hy + 74), (150, 40, 50), ow, r=14 * s)
+            self.rect(*P(-30, hy + 44), *P(30, hy + 54), (255, 255, 255), 0, r=4 * s)
+            self.rect(*P(-30, hy + 61), *P(30, hy + 70), (255, 255, 255), 0, r=4 * s)
+            for x in (-62, 62):
+                k = (t * 1.6 + (0.5 if x > 0 else 0)) % 1.0
+                self.ell(*P(x, ey + 22 + k * 60), 8 * s, 12 * s, (120, 190, 250), ow * 0.5)
+        elif face == "cry":
+            brow(-40, sad=True); brow(40, sad=True)
+            for x in (-40, 40):
+                eye(x, ry=15, rx=22, py=4)
+                self.line([P(x - 22, ey + 14), P(x + 22, ey + 14)], (120, 190, 250), ow * 1.2)
+            self.d.arc([c * SS for c in (*P(-26, hy + 52), *P(26, hy + 84))], start=200, end=340, fill=OUT, width=int(ow * SS))
+            for x in (-58, 58):
+                k = (t * 1.2 + (0.4 if x > 0 else 0)) % 1.0
+                self.ell(*P(x, ey + 24 + k * 70), 9 * s, 13 * s, (120, 190, 250), ow * 0.5)
+        elif face == "scared":
+            brow(-40, sad=True); brow(40, sad=True)
+            for x in (-40, 40):
+                if blink: eye(x)
+                else:
+                    self.ell(*P(x, ey), 24 * s, 20 * s, (255, 255, 255), ow * 0.7)
+                    self.ell(*P(x, ey + 2), 5 * s, 5 * s, OUT)
+            self.line([P(-26, hy + 60), P(-13, hy + 54), P(0, hy + 60), P(13, hy + 54), P(26, hy + 60)], OUT, ow)
+            self.ell(*P(78, hy - 52), 10 * s, 15 * s, (150, 210, 250), ow * 0.5)
+        elif face == "angry":
+            for x in (-40, 40):
+                eye(x, ry=12, rx=22)
+            for x, k in ((-40, 1), (40, -1)):   # inner ends pulled down
+                self.poly([P(x - 26 * k, ey - 34), P(x + 24 * k, ey - 18), P(x + 22 * k, ey - 11), P(x - 26 * k, ey - 26)], BROW)
+            self.d.arc([c * SS for c in (*P(-24, hy + 56), *P(24, hy + 80))], start=200, end=340, fill=OUT, width=int(ow * SS))
         if face == "cool":
             for x in (-40, 40):
                 eye(x, lid=True, px=lx * 5)

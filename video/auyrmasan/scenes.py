@@ -257,6 +257,104 @@ def bg_xray():
     return c.img
 
 
+def s3_fist(c, t, s):
+    use(c, bg_gym())
+    dim(c, (20, 10, 10), 0.35)
+    k = seg(t, 0, 0.8)
+    # the glove slides off, the fist is raw
+    fist_close(c, 960, 380, 1.3, t, blood=1.0)
+    gx = lerp(960, 1650, k); gy = lerp(380, 900, k)
+    c.ell(gx, gy, 200, 160, (200, 40, 40), 8); c.ell(gx - 60, gy - 40, 60, 40, (230, 80, 80))
+    big_text(c, 960, 960, "қолы қанап кеткен!", 70, pop(t, 1.0, 0.3), fill=(255, 120, 120))
+
+# ---------------- helpers for the realistic close-ups ----------------
+def face_inset(c, x, y, r, t, bg=(200, 230, 240), **kw):
+    """round close-up of a character's face (clipped to a circle)."""
+    tmp = Canvas(bg, size=(2 * r, 2 * r))
+    sc = r / 150
+    tmp.aibek(r, r + 640 * sc, sc, t, shadow=False, **kw)
+    m = Image.new('L', tmp.img.size, 0); ImageDraw.Draw(m).ellipse((0, 0, tmp.img.size[0] - 1, tmp.img.size[1] - 1), fill=255)
+    c.ell(x, y, r + 8, r + 8, (255, 255, 255), 7)
+    c.img.paste(tmp.img, (int((x - r) * SS), int((y - r) * SS)), m); c.d = ImageDraw.Draw(c.img)
+
+def foot_side(c, x, y, s=1.0, toe_red=0.0, t=0):
+    """side view of a bare foot, toes pointing right; (x, y) = tip of the toes on the floor."""
+    c.rect(x - 520 * s, y - 520 * s, x - 330 * s, y - 120 * s, NAVY, 7 * s)            # trouser leg
+    c.poly([(x - 500 * s, y - 140 * s), (x - 330 * s, y - 150 * s), (x - 250 * s, y - 95 * s), (x - 60 * s, y - 80 * s),
+            (x, y - 40 * s), (x, y), (x - 520 * s, y), (x - 540 * s, y - 70 * s)], SKIN, 7 * s)
+    c.line([(x - 420 * s, y - 60 * s), (x - 380 * s, y - 70 * s)], (226, 162, 118), 5 * s)   # ankle crease
+    for k in range(4):   # toes seen from the side
+        tx = x - 20 * s - k * 40 * s
+        c.ell(tx, y - 30 * s + k * 3 * s, 28 * s, 30 * s, SKIN, 5 * s)
+        c.ell(tx + 10 * s, y - 42 * s + k * 3 * s, 10 * s, 7 * s, (250, 225, 210))   # nails
+    if toe_red > 0:
+        pulse = 1 + 0.12 * math.sin(t * 14)
+        c.ell(x - 18 * s, y - 32 * s, 34 * s * (1 + 0.25 * toe_red) * pulse, 34 * s * (1 + 0.25 * toe_red) * pulse,
+              (int(lerp(246, 225, toe_red)), int(lerp(197, 70, toe_red)), int(lerp(154, 70, toe_red))), 5 * s)
+        for k in range(3):
+            a = -1.2 + k * 0.6
+            r0 = 70 * s * pulse
+            c.line([(x - 18 * s + math.cos(a) * r0, y - 32 * s + math.sin(a) * r0),
+                    (x - 18 * s + math.cos(a) * (r0 + 40 * s), y - 32 * s + math.sin(a) * (r0 + 40 * s))], RED, 7 * s)
+
+def arm_close(c, x0, y0, x1, y1, w=150, sleeve=TEAL, skin=SKIN):
+    """close-up of an upper arm leaving a T-shirt sleeve from the left."""
+    c.line([(x0, y0), (x1, y1)], OUT, w + 16); c.line([(x0, y0), (x1, y1)], skin, w)
+    c.rect(x0 - 260, y0 - w * 0.9, x0 + 60, y0 + w * 0.9, sleeve, 8, r=20)
+
+def plaster(c, x, y, s=1.0):
+    c.rect(x - 60 * s, y - 24 * s, x + 60 * s, y + 24 * s, (240, 205, 160), 4 * s, r=14 * s)
+    c.rect(x - 22 * s, y - 18 * s, x + 22 * s, y + 18 * s, (250, 235, 210), 0, r=6 * s)
+
+def drops(c, x, y, t, n=3, rate=1.4, fall=160, col=(200, 25, 35), seed=0):
+    for k in range(n):
+        u = (t * rate + k / n + seed * 0.13) % 1.0
+        c.ell(x + (k - n // 2) * 22, y + u * u * fall, 9, 13, col)
+
+def fist_close(c, x, y, s, t, blood=1.0, side=1):
+    """big fist seen from the front with scraped knuckles."""
+    c.rect(x - 150 * s, y - 40 * s, x + 150 * s, y + 220 * s, SKIN, 8 * s, r=70 * s)
+    for k in range(4):
+        kx = x - 105 * s + k * 70 * s
+        c.ell(kx, y - 20 * s, 42 * s, 46 * s, SKIN, 7 * s)
+        if blood > 0:
+            c.ell(kx, y - 32 * s, 26 * s, 16 * s, (210, 70, 70))
+            c.line([(kx - 18 * s, y - 36 * s), (kx + 16 * s, y - 28 * s)], (150, 20, 30), 4 * s)
+    c.line([(x - 150 * s, y + 70 * s), (x - 40 * s, y + 90 * s)], (226, 162, 118), 6 * s)
+    c.rect(x - 160 * s, y + 210 * s, x + 160 * s, y + 420 * s, (246, 197, 154), 8 * s)   # wrist
+    if blood > 0:
+        for k in range(4):
+            drops(c, x - 105 * s + k * 70 * s, y + 10 * s, t, n=1, rate=0.9 + k * 0.17, fall=360 * s, seed=k)
+
+def belly_view(c, x, y, s, t, swell=0.0, alarm=False):
+    """simple anatomy: belly outline with intestines and the appendix (bottom right of the body = left of screen)."""
+    c.rect(x - 300 * s, y - 330 * s, x + 300 * s, y + 330 * s, (250, 215, 185), 8 * s, r=140 * s)
+    for k in range(5):   # small intestine loops
+        yy = y - 130 * s + k * 55 * s
+        pts = [(x - 170 * s + j * 34 * s, yy + math.sin(j * 1.3 + k) * 18 * s) for j in range(11)]
+        c.line(pts, (200, 100, 110), 30 * s); c.line(pts, (240, 150, 160), 20 * s)
+    c.line([(x - 230 * s, y + 200 * s), (x - 230 * s, y - 230 * s), (x + 230 * s, y - 230 * s), (x + 230 * s, y + 200 * s)],
+           (190, 120, 90), 46 * s)   # large intestine frame
+    c.line([(x - 230 * s, y + 200 * s), (x - 230 * s, y - 230 * s), (x + 230 * s, y - 230 * s), (x + 230 * s, y + 200 * s)],
+           (230, 170, 130), 34 * s)
+    pulse = 1 + 0.15 * math.sin(t * 7) * swell
+    ax, ay = x - 230 * s, y + 250 * s
+    if swell > 0.3:
+        glow(c, ax, ay + 40 * s, 120 * s * pulse, (255, 50, 40), int(170 * swell))
+    w_ = (26 + 34 * swell) * s * pulse
+    c.line([(ax, ay - 30 * s), (ax + 40 * s, ay + 120 * s)], OUT, w_ + 10 * s)
+    c.line([(ax, ay - 30 * s), (ax + 40 * s, ay + 120 * s)], (int(lerp(230, 230, swell)), int(lerp(170, 50, swell)), int(lerp(130, 50, swell))), w_)
+    if alarm and int(t * 4) % 2 == 0:
+        c.text(ax + 40 * s, ay + 160 * s, "!!!", 70 * s, fill=(255, 220, 60), path=FB, stroke=6)
+
+def blood_bag(c, x, y, fill, t):
+    c.rect(x - 90, y - 140, x + 90, y + 140, (245, 240, 240), 6, r=26)
+    h = 250 * clamp(fill)
+    if h > 4: c.rect(x - 80, y + 130 - h, x + 80, y + 130, (190, 20, 35), 0, r=18)
+    c.rect(x - 40, y - 190, x + 40, y - 140, (230, 230, 235), 5, r=8)
+    c.text(x, y - 60, "0(I)", 40, fill=OUT, path=FB)
+
+
 # ================================= 0. HOOK =====================================
 def s0_hook(c, t, s):
     use(c, bg_bedroom())
@@ -275,8 +373,10 @@ sh(0, 1, s0_hook, cam=push(1.0, 1.06, 960, 520, 980, 500))
 def s0_ouch(c, t, s):
     use(c, bg_bedroom())
     bed(c, 300, 900, 900)
-    hop = abs(math.sin(t * 9)) * 40
-    aibek(c, 1050, 960 - hop, 0.92, t, face="surprised", arms="up")
+    hop = abs(math.sin(t * 9)) * 50
+    aibek(c, 1050, 960 - hop, 0.92, t, face="pain", arms="phone")
+    foot_red = (1050 - 60 * 0.92, 960 - hop - 10)
+    glow(c, foot_red[0], foot_red[1], 50 + 10 * math.sin(t * 14), (255, 60, 40), 130)
     big_text(c, 1500, 260, "ОЙ-ОЙ-ОЙ!", 120, pop(t, 0.1, 0.25), fill=(255, 90, 80))
     for k in range(5):
         a = t * 3 + k * 1.25
@@ -284,18 +384,24 @@ def s0_ouch(c, t, s):
 sh(0, 2, s0_ouch, cam=shake(push(1.1, 1.15, 1000, 540), 6, 25), trans='flash')
 
 def s0_toe(c, t, s):
-    use(c, bg_bedroom())
-    c.rect(0, 0, 1920, 1080, (250, 236, 210)); c.rect(0, 720, 1920, 1080, (196, 140, 92))
-    c.rect(1000, 160, 1180, 760, (150, 100, 60), 8, r=10)   # big bed leg
-    x = lerp(300, 820, seg(t, 0.8, 1.6))
-    c.rect(x - 240, 640, x + 60, 760, SKIN, 7, r=40)   # foot
-    for k in range(5):
-        c.ell(x + 80 - k * 4, 650 + k * 22, 32 - k * 3, 20, SKIN, 5)
-    k = pop(t, 1.65, 0.25)
+    c.rect(0, 0, 1920, 1080, (250, 236, 210)); c.rect(0, 780, 1920, 1080, (196, 140, 92))
+    for k in range(12): c.line([(k * 170, 780), (k * 170 - 60, 1080)], (170, 118, 75), 4)
+    c.rect(1060, 120, 1260, 800, (150, 100, 60), 8, r=10)   # bed leg, close up
+    c.rect(1060, 120, 1920, 300, (170, 115, 70), 8)
+    c.rect(1080, 60, 1920, 140, (245, 245, 250), 7, r=20)
+    hit = 1.5
+    if t < hit:
+        x = lerp(120, 1060, seg(t, 0.0, hit) ** 1.6)
+    else:
+        x = 1060 - 60 * seg(t, hit, hit + 0.25) + math.sin(t * 40) * 6 * (1 - seg(t, hit, hit + 0.6))
+    red = seg(t, hit + 0.1, hit + 1.4)
+    sh_ = math.sin(t * 50) * 10 * (1 - seg(t, hit, hit + 0.4)) if t > hit else 0
+    foot_side(c, x + sh_, 800, 1.2, red, t)
+    k = pop(t, hit, 0.2)
     if k:
-        star_x(c, 960, 600, 120 * k, (255, 220, 60), 10, 6)
-        big_text(c, 960, 360, "ТЫҚ!", 150, k, fill=(255, 90, 80))
-    big_text(c, 960, 960, "ЕҢ АУЫР СЕЗІМ!", 72, pop(t, 3.0, 0.3), fill=WHITE)
+        star_x(c, 1050, 730, 150 * k * (1 - 0.6 * seg(t, hit + 0.4, hit + 1.0)), (255, 230, 80), 10, 6)
+        big_text(c, 560, 230, "ТЫҚ!", 170, k, fill=(255, 90, 80))
+    big_text(c, 560, 440, "ЕҢ АУЫР СЕЗІМ!", 70, pop(t, hit + 1.6, 0.3), fill=WHITE)
 sh(0, 3, s0_toe, cam=push(1.0, 1.12, 900, 560), trans='whip')
 
 def s0_wish(c, t, s):
@@ -345,15 +451,15 @@ sh(0, 7, s0_icons, cam=push(1.0, 1.05), trans='whip')
 
 def s0_hosp(c, t, s):
     use(c, bg_corridor(True))
-    for k in range(4):   # chairs
+    for k in range(4):
         c.rect(260 + k * 180, 790, 400 + k * 180, 830, (90, 120, 160), 5, r=8)
-    mama(c, 420, 980, 0.6, t, face="sad", arms="think")
-    dad(c, 650, 980, 0.62, t, face="sad", arms="down")
-    aje(c, 880, 980, 0.56, t, face="sad", arms="down")
+    mama(c, 420, 980, 0.6, t, face="cry", arms="phone")
+    x = 650 + 120 * math.sin(t * 0.9)   # dad paces
+    dad(c, x, 980, 0.62, t, face="sad", arms="hips", walk=t * 5)
+    aje(c, 900, 980, 0.56, t, face="cry", arms="phone")
     c.rect(1150, 240, 1450, 320, (40, 20, 20), 6, r=10)
     on = int(t * 2) % 2 == 0
     c.text(1300, 280, "ОТА", 56, fill=(255, 60, 60) if on else (120, 40, 40), path=FB)
-    E.TIMERS.clear() if False else None
 sh(0, 8, s0_hosp, cam=push(1.0, 1.12, 800, 600), trans='dip', tdur=0.5)
 
 
@@ -495,9 +601,10 @@ sh(1, 13, s1_silent, cam=push(1.0, 1.12, 960, 520), trans='dip', tdur=0.5)
 # ============================ 2. SCHOOL ========================================
 def s2_queue(c, t, s):
     use(c, bg_corridor())
-    dauren(c, 1100, 980, 0.72, t, face="sad", arms="think")
+    shake_ = math.sin(t * 25) * 3
+    dauren(c, 1100 + shake_, 980, 0.72, t, face="scared", arms="phone")
     aibek(c, 760, 980, 0.78, t, face="smile", arms="down")
-    for k in range(3): kid(c, 1400 + k * 150, 980, 0.62, t, k, face="think", arms="down")
+    for k in range(3): kid(c, 1400 + k * 150, 980, 0.62, t, k, face="scared" if k == 1 else "think", arms="down")
 sh(2, 1, s2_queue, cam=push(1.0, 1.08, 1000, 540))
 
 def s2_brave(c, t, s):
@@ -508,38 +615,72 @@ sh(2, 2, s2_brave, cam=push(1.12, 1.2, 950, 520))
 
 def s2_erlan(c, t, s):
     use(c, bg_corridor())
-    erlan(c, 1300, 980, 0.84, t, face="cool", arms="hips")
-    dauren(c, 760, 980, 0.72, t, face="sad", arms="think")
-    aibek(c, 500, 980, 0.78, t, face="think", arms="down")
+    x = lerp(1900, 1300, seg(t, 0, 1.2))
+    erlan(c, x, 980, 0.84, t, face="cool", arms="hips", walk=t * 7 if t < 1.2 else None)
+    dauren(c, 760, 980, 0.72, t, face="scared", arms="phone")
+    aibek(c, 500, 980, 0.78, t, face="angry" if t > 1.5 else "think", arms="down")
 sh(2, 3, s2_erlan, cam=push(1.0, 1.06, 1100, 540), trans='whip')
 
 def s2_shot(c, t, s):
-    use(c, bg_nurse())
-    c.rect(300, 760, 900, 820, (230, 230, 240), 5, r=8)   # couch
-    aibek(c, 600, 980, 0.8, t, face="cool", arms="down", pose="sit")
-    gulnar(c, 1050, 980, 0.78, t, face="smile", arms="point")
-    syringe(c, 830, 520, 0.7, math.pi + 0.3)
+    half = s.dur * 0.4
+    if t < half:   # nurse walks in with the syringe, Dauren peeks from the door
+        use(c, bg_nurse())
+        c.rect(300, 760, 900, 820, (230, 230, 240), 5, r=8)
+        aibek(c, 600, 980, 0.8, t, face="cool", arms="down", pose="sit")
+        x = lerp(1500, 1050, seg(t, 0, half * 0.8))
+        gulnar(c, x, 980, 0.78, t, face="smile", arms="point", walk=t * 6 if t < half * 0.8 else None)
+        syringe(c, x - 220, 520, 0.7, math.pi + 0.3)
+        dauren(c, 1750, 980, 0.6, t, face="scared", arms="phone", role=None)
+        return
+    tt = t - half
+    c.rect(0, 0, 1920, 1080, (236, 242, 246))
+    arm_close(c, 420, 540, 1700, 640, 230)
+    wipe = seg(tt, 0.0, 0.8)
+    if wipe < 1:
+        c.ell(lerp(900, 1100, (math.sin(tt * 12) + 1) / 2), 520, 60, 46, (255, 255, 255), 5)
+    c.ell(1000, 540, 120, 60, (235, 210, 185))   # wiped skin
+    k = seg(tt, 0.9, 1.3)   # needle goes in
+    ang = -2.3
+    tip = 1000 + math.cos(ang) * 0, 540
+    cx = 1000 - math.cos(ang) * (170 * 1.4) * (1 - 0.25 * k)
+    cy = 540 - math.sin(ang) * (170 * 1.4) * (1 - 0.25 * k)
+    syringe(c, cx, cy, 1.4, ang)
+    push_ = seg(tt, 1.4, 2.6)
+    if push_ > 0:
+        label(c, 800, 150, "ЕКПЕ: 0 сезім", 50, bg=(60, 120, 200), sc=pop(tt, 1.4, 0.3))
+    # small face inset: cool Aibek
+    face_inset(c, 1450, 250, 150, t, face="cool", arms="down")
 sh(2, 4, s2_shot, cam=push(1.0, 1.08, 820, 540))
 
 def s2_gulnar(c, t, s):
     use(c, bg_nurse())
     gulnar(c, 1000, 980, 0.84, t, face="surprised", arms="up")
     aibek(c, 560, 980, 0.8, t, face="cool", arms="down", pose="sit")
+    plaster(c, 560 - 95 * 0.8, 980 - (470 - 150) * 0.8 + 10, 0.5)
 sh(2, 5, s2_gulnar, cam=push(1.1, 1.18, 900, 520))
 
 def s2_again(c, t, s):
     use(c, bg_nurse())
-    aibek(c, 820, 980, 0.86, t, face="happy", arms="up", pose="sit")
+    aibek(c, 760, 980, 0.86, t, face="happy", arms="up", pose="sit")
     big_text(c, 1400, 300, "ТАҒЫ!", 140, pop(t, 0.1, 0.25), fill=(255, 214, 40))
-    for k in range(4):
-        syringe(c, 1100 + k * 160, 640 + (k % 2) * 80, 0.45, -0.3)
+    # Dauren in the doorway faints
+    fa = seg(t, 0.3, 0.9)
+    if fa < 1:
+        dauren(c, 1500, 980, 0.66, t, face="scared", arms="up", role=None)
+    else:
+        c.aibek_rot(1560, 940, 0.66, -88, t, face="sleep", arms="down", cap=False, shirt=(240, 130, 40), ornament=False,
+                    hair=(90, 60, 40), shadow=False)
+        for k in range(3):
+            a = t * 4 + k * 2.1
+            star_x(c, 1400 + math.cos(a) * 60, 880 + math.sin(a) * 20, 14, (255, 230, 80), 5, 2)
 sh(2, 6, s2_again, cam=push(1.1, 1.2, 960, 540), trans='flash')
 
 def s2_notHuman(c, t, s):
     use(c, bg_corridor())
-    erlan(c, 1150, 980, 0.84, t, face="surprised", arms="up")
-    for k in range(3): kid(c, 1500 + k * 140, 980, 0.6, t, k, face="surprised", arms="up")
+    erlan(c, 1150, 980, 0.84, t, face="scared", arms="up")
+    for k in range(3): kid(c, 1500 + k * 140, 980 - abs(math.sin(t * 6 + k)) * 12, 0.6, t, k, face="surprised", arms="up")
     aibek(c, 650, 980, 0.78, t, face="cool", arms="hips")
+    plaster(c, 650 - 95 * 0.78 - 10, 980 - 470 * 0.78 + 20, 0.4)
 sh(2, 7, s2_notHuman, cam=push(1.0, 1.06, 1100, 540))
 
 def s2_tests(c, t, s):
@@ -631,9 +772,12 @@ sh(3, 1, s3_host, cam=push(1.0, 1.06), trans='dip', tdur=0.5)
 
 def s3_eat(c, t, s):
     use(c, bg_studio())
-    host(c, 600, 980, 0.8, t, face="surprised", arms="up")
-    aibek(c, 1250, 980, 0.86, t, face="cool", arms="phone")
-    pepper(c, 1200, 450, 0.45, -1.2)
+    host(c, 600, 980, 0.8, t, face="scared", arms="up")
+    chew = abs(math.sin(t * 9))
+    aibek(c, 1250, 980 - chew * 4, 0.86, t, face="cool", arms="phone")
+    pepper(c, 1200, 430 + chew * 10, 0.45 * (1 - 0.5 * seg(t, 0.2, 1.2)), -1.2)
+    for k in range(4):   # audience gasps
+        kid(c, 200 + k * 160 + (1200 if k > 1 else 0), 1100, 0.5, t, k, face="surprised", arms="up")
 sh(3, 2, s3_eat, cam=push(1.12, 1.22, 1150, 520))
 
 def s3_fake(c, t, s):
@@ -711,9 +855,12 @@ def s3_blood(c, t, s):
     use(c, bg_gym())
     bag(c, 1100, 760, t, 0.2)
     aibek(c, 760, 1000, 0.84, t, face="surprised", arms="phone")
-    for k in range(3): c.ell(860 + k * 10, 560 + k * 14, 8, 10, (200, 30, 40))
-    coach(c, 1200, 1000, 0.84, t, face="surprised", arms="up")
-sh(3, 11, s3_blood, cam=push(1.05, 1.2, 950, 540))
+    fx_, fy_ = 760, 1000 - 460 * 0.84
+    for k in range(3): drops(c, fx_ - 20 + k * 20, fy_ + 10, t, n=1, rate=1.1 + k * 0.2, fall=330, seed=k)
+    c.ell(fx_, 1005, 60, 12, (170, 25, 35))   # small pool on the floor
+    coach(c, 1250, 1000, 0.84, t, face="scared", arms="up")
+sh(3, 11, s3_fist, cam=push(1.0, 1.12, 960, 420), trans='flash', b=0.5)
+sh(3, 11, s3_blood, cam=push(1.05, 1.2, 950, 540), a=0.5)
 sh(3, 12, s3_blood, cam=push(1.2, 1.3, 800, 500))
 
 def s3_athletes(c, t, s):
@@ -801,16 +948,16 @@ sh(4, 3, s4_tongue, cam=push(1.0, 1.06), trans='whip')
 
 def s4_fight(c, t, s):
     use(c, bg_corridor())
-    aibek(c, 820, 980, 0.82, t, face="think", arms="point")
-    dauren(c, 1250, 980, 0.74, t, face="sad", arms="down")
-    if t > 6: c.text(1300, 380, "...", 60, fill=OUT, path=FB)
+    step = seg(t, 1.0, 2.0) * 120
+    aibek(c, 820 + step, 980, 0.82, t, face="angry", arms="point")
+    dauren(c, 1300, 980, 0.74, t, face="sad" if t < 5 else "cry", arms="phone")
 sh(4, 4, s4_fight, cam=push(1.0, 1.15, 900, 520))
 
 def s4_hurt(c, t, s):
     use(c, bg_corridor())
-    x = lerp(1250, 1750, seg(t, 0.8, 3.0))
-    dauren(c, x, 980, 0.74, t, face="sad", arms="down", walk=t * 6 if 0.8 < t < 3 else None, role=None)
-    aibek(c, 820, 980, 0.82, t, face="think", arms="down")
+    x = lerp(1250, 1900, seg(t, 0.6, 3.2))
+    dauren(c, x, 980, 0.74, t, face="cry", arms="phone", walk=t * 6 if 0.6 < t < 3.2 else None, role=None)
+    aibek(c, 820, 980, 0.82, t, face="angry" if t < 1.2 else "think", arms="hips")
 sh(4, 5, s4_hurt, cam=push(1.0, 1.05, 1100, 540), trans='dip', tdur=0.5)
 
 def s4_strange(c, t, s):
@@ -842,7 +989,9 @@ sh(4, 8, s4_xray, cam=push(1.0, 1.06, 1100, 540), trans='zoom')
 
 def s4_mama(c, t, s):
     use(c, bg_corridor())
-    mama(c, 700, 980, 0.8, t, face="sad", arms="phone")
+    T = T_(s, t)
+    mf = "cry" if T > LN[(4, 9)]['start'] - 0.2 else "scared"
+    mama(c, 700, 980, 0.8, t, face=mf, arms="phone")
     aibek(c, 1100, 980, 0.78, t, face="think", arms="down")
     cast_leg(c, 1100, 980, 0.78)
     doctor(c, 1500, 980, 0.8, t, face="sad", arms="down")
@@ -959,36 +1108,47 @@ sh(5, 1, s5_night, cam=push(1.0, 1.1), trans='dip', tdur=0.6)
 
 def s5_appendix(c, t, s):
     rays(c, t, (40, 30, 60), (52, 40, 78))
-    c.aibek(960, 1040, 1.05, t, face="sleep", arms="down", shadow=False)
-    k = seg(t, 1.5, 3.5)
-    glow(c, 1010, 760, 70 + 40 * math.sin(t * 6), (255, 60, 40), int(170 * k))
-    c.ell(1010, 760, 26, 40, (230, 80, 70), 5)
-    label(c, 1400, 760, "соқыр ішек", 48, bg=RED, sc=pop(t, 2.0, 0.3))
-sh(5, 2, s5_appendix, cam=push(1.0, 1.15, 980, 700))
+    belly_view(c, 900, 430, 0.85, t, swell=seg(t, 1.0, 4.5), alarm=t > 3.5)
+    label(c, 1500, 640, "соқыр ішек", 52, bg=RED, sc=pop(t, 1.8, 0.3))
+    k = pop(t, 3.0, 0.3)
+    if k: label(c, 1500, 760, "қабынып жатыр", 44, bg=(60, 60, 80), sc=k)
+sh(5, 2, s5_appendix, cam=push(1.0, 1.08, 960, 540))
 
 def s5_usual(c, t, s):
     use(c, bg_living())
-    c.aibek(960, 1000, 0.82, t, face="sad", arms="phone", cap=False, shirt=(120, 80, 170), ornament=False, hair=(30, 25, 25))
-    label(c, 960, 200, "Әдетте: өте қатты ауырады", 52, bg=(60, 60, 80), sc=pop(t, 0.5, 0.3))
+    bend = 18 + 6 * math.sin(t * 5)
+    c.aibek_rot(960, 640, 0.82, -bend, t, face="pain", arms="phone", cap=False, shirt=(120, 80, 170), ornament=False,
+                hair=(30, 25, 25), shadow=False)
+    glow(c, 990, 720, 60 + 10 * math.sin(t * 10), (255, 50, 40), 150)
+    label(c, 960, 160, "Әдетте: өте қатты ауырады", 52, bg=(60, 60, 80), sc=pop(t, 0.5, 0.3))
+    k = pop(t, 3.0, 0.3)
+    if k: label(c, 1500, 900, "→ дәрігерге!", 48, bg=RED, sc=k)
 sh(5, 3, s5_usual, cam=push(1.0, 1.06), trans='whip')
 
 def s5_fever(c, t, s):
     use(c, bg_bedroom_night())
     bed(c, 500, 1400, 920)
-    c.aibek(950, 790, 0.62, t, pose="sit", face="sad", arms="down", shadow=False)
+    sway = math.sin(t * 2.2) * 10
+    aibek(c, 950 + sway, 790, 0.62, t, face="sad", arms="down", pose="sit", shadow=False)
+    hx, hy = 950 + sway, 790 - (690 + 150) * 0.62 + 40
+    glow(c, hx, hy + 40, 90, (255, 70, 60), 90)   # flushed face
+    for k in range(2): drops(c, hx - 60 + k * 120, hy - 40, t, n=1, rate=0.8, fall=90, col=(150, 210, 250), seed=k)
     blanket(c, 700, 560, 1340)
-    thermo(c, 1600, 500, 1.2)
+    temp = lerp(37.2, 39.8, seg(t, 0.3, 3.0))
+    thermo(c, 1600, 500, 1.2, f"{temp:.1f}°")
     for k in range(3):
         a = t * 2 + k * 2.1
-        star_x(c, 950 + math.cos(a) * 90, 280 + math.sin(a) * 26, 16, (255, 240, 150), 5, 3)
+        star_x(c, hx + math.cos(a) * 90, hy - 110 + math.sin(a) * 26, 16, (255, 240, 150), 5, 3)
 sh(5, 4, s5_fever, cam=push(1.0, 1.08))
 
 def s5_mama(c, t, s):
     use(c, bg_bedroom_night())
     bed(c, 300, 1200, 920)
-    c.aibek(750, 790, 0.62, t, pose="sit", face="sad", arms="down", shadow=False)
+    aibek(c, 750, 790, 0.62, t, face="sad", arms="down", pose="sit", shadow=False)
     blanket(c, 700, 360, 1140)
-    mama(c, 1450, 1000, 0.82, t, face="surprised", arms="point")
+    x = lerp(1800, 1100, seg(t, 0, 1.0)) if s.start == bounds(5, 5)[0] else 1100
+    mama(c, x, 1000, 0.82, t, face="scared", arms="point" if x < 1200 else "down", walk=t * 7 if x > 1100.5 else None)
+    if x < 1150: drops(c, 750 + 60, 790 - 820 * 0.62, t, n=1, rate=0.7, fall=60, col=(150, 210, 250))
 sh(5, 5, s5_mama, cam=push(1.0, 1.08, 1100, 520))
 sh(5, 6, s5_mama, cam=push(1.12, 1.2, 800, 600))
 
@@ -1010,7 +1170,9 @@ sh(5, 7, s5_ambulance, cam=push(1.0, 1.05), trans='whip')
 def s5_surgeon(c, t, s):
     use(c, bg_corridor(True))
     surgeon(c, 1250, 980, 0.84, t, face="think", arms="point")
-    mama(c, 700, 980, 0.8, t, face="sad", arms="phone")
+    mama(c, 700, 980, 0.8, t, face="cry", arms="phone")
+    c.rect(1450, 380, 1830, 640, (25, 30, 40), 8, r=12)   # scan screen
+    belly_view(c, 1640, 510, 0.3, t, swell=1.0, alarm=True)
     on = int(t * 2) % 2 == 0
     c.rect(1150, 160, 1450, 240, (40, 20, 20), 6, r=10)
     c.text(1300, 200, "ОТА", 56, fill=(255, 60, 60) if on else (120, 40, 40), path=FB)
@@ -1019,25 +1181,40 @@ sh(5, 9, s5_surgeon, cam=push(1.15, 1.25, 760, 520))
 
 def s5_dauren(c, t, s):
     use(c, bg_corridor(True))
-    dauren(c, 1000, 980, 0.74, t, face="sad", arms="think")
+    x = lerp(300, 1000, seg(t, 0, 1.3))
+    dauren(c, x, 980, 0.74, t, face="scared" if t > 1.3 else "sad", arms="phone" if t > 1.3 else "down", walk=t * 8 if t < 1.3 else None)
     surgeon(c, 1450, 980, 0.84, t, face="surprised", arms="down", role=None)
-    mama(c, 520, 980, 0.8, t, face="surprised", arms="down", role=None)
+    mama(c, 520, 980, 0.8, t, face="cry", arms="phone", role=None)
 sh(5, 10, s5_dauren, cam=push(1.0, 1.1, 1000, 520), trans='whip')
 
 def s5_donate(c, t, s):
-    use(c, bg_nurse())
-    c.rect(400, 760, 1000, 820, (230, 230, 240), 5, r=8)
-    dauren(c, 700, 980, 0.8, t, face="sleep", arms="point", pose="sit")
+    c.rect(0, 0, 1920, 1080, (236, 242, 246)); c.rect(0, 800, 1920, 1080, (195, 205, 210))
+    # close-up of Dauren's arm on the armrest
+    c.rect(200, 700, 1500, 780, (90, 120, 160), 6, r=20)
+    arm_close(c, 420, 620, 1400, 640, 170, sleeve=(240, 130, 40))
     shake_ = math.sin(t * 30) * 3
-    c.ell(980 + shake_, 690, 22, 22, SKIN, 4)
-    gulnar(c, 1250, 980, 0.8, t, face="smile", arms="down", role=None)
-    c.rect(1500, 300, 1600, 460, (200, 30, 40), 5, r=14)
-    c.line([(1550, 460), (1550, 560), (1000, 690)], (200, 30, 40), 5)
+    c.ell(1400 + shake_, 640, 110, 90, SKIN, 7)   # fist
+    for k in range(4): c.line([(1360 + k * 22 + shake_, 590), (1360 + k * 22 + shake_, 690)], (226, 162, 118), 4)
+    c.rect(640, 560, 700, 700, (60, 110, 200), 5, r=8)   # tourniquet band
+    nx_ = 900
+    c.line([(nx_ + 40, 600), (nx_ + 160, 520)], (200, 200, 210), 6)   # needle
+    c.rect(nx_ + 150, 490, nx_ + 220, 540, (230, 235, 240), 5, r=8)
+    fill = seg(t, 0.5, s.dur)
+    tube = [(nx_ + 220, 515), (nx_ + 420, 420), (1500, 260)]
+    c.line(tube, (240, 240, 245), 16)
+    n = max(2, int(3 * min(1, fill * 4) + 0.5))
+    c.line(tube[:n], (190, 20, 35), 10)
+    blood_bag(c, 1600, 260, fill, t)
+    # Dauren's face inset: eyes shut, brave, shaking
+    face_inset(c, 430 + shake_, 270, 160, t, face="sleep", arms="down", cap=False, shirt=(240, 130, 40),
+               ornament=False, hair=(90, 60, 40))
+    drops(c, 510, 190, t, n=1, rate=0.6, fall=60, col=(150, 210, 250))
 sh(5, 11, s5_donate, cam=push(1.0, 1.12, 850, 560), trans='dip', tdur=0.5)
 
 def s5_hero(c, t, s):
     rays(c, t, (240, 150, 40), (250, 170, 60))
     dauren(c, 960, 1040, 1.0, t, face="smile", arms="hips")
+    plaster(c, 960 - 160, 1040 - 420, 0.7)
     big_text(c, 960, 160, "НАҒЫЗ БАТЫР", 110, pop(t, 0.6, 0.3), fill=WHITE)
 sh(5, 12, s5_hero, cam=push(1.0, 1.08))
 
@@ -1046,8 +1223,9 @@ sh(5, 12, s5_hero, cam=push(1.0, 1.08))
 def s6_ouch(c, t, s):
     use(c, bg_hospital())
     hbed(c, 500, 1400, 980)
-    aibek(c, 950, 850, 0.62, t, pose="sit", face="surprised", arms="up", shadow=False)
+    aibek(c, 950, 850, 0.62, t, face="pain" if t < 1.6 else "happy", arms="phone" if t < 1.6 else "up", pose="sit", shadow=False)
     blanket(c, 745, 560, 1340, col=(170, 210, 230))
+    glow(c, 1000, 760, 60 + 10 * math.sin(t * 12), (255, 60, 40), 120)
     big_text(c, 1500, 260, "АУЫРАДЫ!", 110, pop(t, 0.4, 0.25), fill=(255, 90, 80))
 sh(6, 1, s6_ouch, cam=shake(push(1.0, 1.06), 5, 25), trans='flash')
 
@@ -1138,11 +1316,13 @@ def mosquito(c, x, y, s, t):
     c.line([(x + 28 * s, y), (x + 60 * s, y + 10 * s)], OUT, 4)
 def s6_mosq(c, t, s):
     use(c, bg_yard())
-    aibek(c, 900, 1000, 0.85, t, face="surprised" if t < 1.3 else "happy", arms="up" if t < 1.3 else "hips")
+    bit = t > 0.5
+    aibek(c, 900, 1000, 0.85, t, face="pain" if 0.5 < t < 1.5 else ("happy" if t >= 1.5 else "cool"), arms="phone" if t < 1.5 else "up")
     cast_leg(c, 900, 1000, 0.85)
+    if bit: glow(c, 900 - 40, 1000 - 400 * 0.85, 30, (255, 80, 80), 140)
     mx = 1000 + math.sin(t * 7) * 60; my = 460 + math.cos(t * 9) * 30
     if t < 2.2: mosquito(c, mx, my, 1.3, t)
-    big_text(c, 1450, 220, "ОЙ-ОЙ-ОЙ!!!", 100, pop(t, 0.1, 0.25), fill=(255, 90, 80))
+    big_text(c, 1450, 220, "ОЙ-ОЙ-ОЙ!!!", 100, pop(t, 0.5, 0.25), fill=(255, 90, 80))
 sh(6, 13, s6_mosq, cam=push(1.0, 1.08), trans='whip')
 
 def s6_thanks(c, t, s):

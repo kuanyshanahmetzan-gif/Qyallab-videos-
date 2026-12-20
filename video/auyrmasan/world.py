@@ -59,48 +59,56 @@ def draw_bubbles(c):
         thought(c, bx, by, txt, size, maxw=mw + 20, sc=k, tail=((1 if x < bx else -1) * 0.0, 1))
     BUBBLES.clear()
 
+def _g(role, arms):
+    """talking gestures: a speaker with hanging arms moves them while speaking."""
+    st = Q.STATE
+    if role and st.get("role") == role and arms == "down":
+        return ("down", "shrug", "down", "point")[int((st["T"] - st["t0"]) / 1.4) % 4]
+    return arms
+
 def aibek(c, x, y, s, t=0, role="aibek", **kw):
+    kw["arms"] = _g(role, kw.get("arms", "down"))
     c.aibek(x, y, s, t, talk=_say(c, role, x, y, s, kw.get("pose", "stand")), **kw)
 
 def _ch(role):
     return role
 
 def mama(c, x, y, s, t=0, face="smile", arms="down", role="mama", **kw):
-    c.aibek(x, y, s, t, face=face, arms=arms, scarf=True, dress=(130, 70, 160), ornament=False,
+    c.aibek(x, y, s, t, face=face, arms=_g(role, arms), scarf=True, dress=(130, 70, 160), ornament=False,
             talk=_say(c, role, x, y, s, kw.get("pose", "stand")), **kw)
 
 def aje(c, x, y, s, t=0, face="smile", arms="down", role="aje", **kw):
-    c.aibek(x, y, s, t, face=face, arms=arms, scarf=((240, 240, 235), (110, 130, 200)), dress=(50, 105, 85),
+    c.aibek(x, y, s, t, face=face, arms=_g(role, arms), scarf=((240, 240, 235), (110, 130, 200)), dress=(50, 105, 85),
             ornament=False, glasses=True, talk=_say(c, role, x, y, s, kw.get("pose", "stand")), **kw)
 
 def dauren(c, x, y, s, t=0, face="smile", arms="down", role="dauren", **kw):
-    c.aibek(x, y, s, t, face=face, arms=arms, cap=False, shirt=(240, 130, 40), ornament=False, hair=(90, 60, 40),
+    c.aibek(x, y, s, t, face=face, arms=_g(role, arms), cap=False, shirt=(240, 130, 40), ornament=False, hair=(90, 60, 40),
             talk=_say(c, role, x, y, s, kw.get("pose", "stand")), **kw)
 
 def girl(c, x, y, s, t=0, face="smile", arms="down", role="girl", **kw):
-    c.aibek(x, y, s, t, face=face, arms=arms, cap=False, dress=(70, 130, 220), ornament=False, hair=(60, 35, 25),
+    c.aibek(x, y, s, t, face=face, arms=_g(role, arms), cap=False, dress=(70, 130, 220), ornament=False, hair=(60, 35, 25),
             long_hair=True, talk=_say(c, role, x, y, s, kw.get("pose", "stand")), **kw)
 
 def boy2(c, x, y, s, t=0, face="smile", arms="down", role="boy2", **kw):   # another classmate
-    c.aibek(x, y, s, t, face=face, arms=arms, cap=False, shirt=(120, 80, 170), ornament=False, hair=(30, 25, 25),
+    c.aibek(x, y, s, t, face=face, arms=_g(role, arms), cap=False, shirt=(120, 80, 170), ornament=False, hair=(30, 25, 25),
             talk=_say(c, role, x, y, s, kw.get("pose", "stand")), **kw)
 
 def saule(c, x, y, s, t=0, face="smile", arms="down", role="saule", **kw):   # maths teacher
-    c.aibek(x, y, s, t, face=face, arms=arms, cap=False, dress=(190, 70, 90), ornament=False, hair=(40, 30, 30),
+    c.aibek(x, y, s, t, face=face, arms=_g(role, arms), cap=False, dress=(190, 70, 90), ornament=False, hair=(40, 30, 30),
             long_hair=True, glasses=True, talk=_say(c, role, x, y, s, kw.get("pose", "stand")), **kw)
 
 def director(c, x, y, s, t=0, face="smile", arms="down", role="director", **kw):
-    c.aibek(x, y, s, t, face=face, arms=arms, cap=False, shirt=(70, 80, 100), tie=True, ornament=False,
+    c.aibek(x, y, s, t, face=face, arms=_g(role, arms), cap=False, shirt=(70, 80, 100), tie=True, ornament=False,
             hair=(150, 150, 150), pants=(50, 55, 70), talk=_say(c, role, x, y, s, kw.get("pose", "stand")), **kw)
 
 def komissia(c, x, y, s, t=0, face="think", arms="down", role="komissia", **kw):
-    c.aibek(x, y, s, t, face=face, arms=arms, cap=False, shirt=(245, 245, 245), tie=True, glasses=True,
+    c.aibek(x, y, s, t, face=face, arms=_g(role, arms), cap=False, shirt=(245, 245, 245), tie=True, glasses=True,
             ornament=False, hair=(40, 40, 40), pants=(40, 40, 50), talk=_say(c, role, x, y, s, kw.get("pose", "stand")), **kw)
 
 def prof(c, x, y, s, t=0, face="surprised", arms="down", variant=0, role=None, **kw):
     hair = [(220, 220, 220), (120, 90, 60), (90, 90, 90)][variant % 3]
     shirt = [(150, 110, 80), (90, 110, 140), (120, 130, 90)][variant % 3]
-    c.aibek(x, y, s, t, face=face, arms=arms, cap=False, shirt=shirt, ornament=False, hair=hair, glasses=True,
+    c.aibek(x, y, s, t, face=face, arms=_g(role, arms), cap=False, shirt=shirt, ornament=False, hair=hair, glasses=True,
             beard=(hair if variant != 1 else False), pants=(70, 65, 60),
             talk=_say(c, role or f"prof{variant % 3}", x, y, s, kw.get("pose", "stand")), **kw)
 
@@ -110,25 +118,26 @@ def einstein(c, x, y, s, t=0, face="smile", arms="down", **kw):
             hair=w, wild_hair=w, mustache=w, **kw)
 
 def thug(c, x, y, s, t=0, face="think", arms="down", variant=0, role=None, **kw):
-    c.aibek(x, y, s, t, face=face, arms=arms, cap=False, shirt=(30, 30, 36), pants=(25, 25, 30), ornament=False,
+    c.aibek(x, y, s, t, face=face, arms=_g(role, arms), cap=False, shirt=(30, 30, 36), pants=(25, 25, 30), ornament=False,
             hair=(20, 20, 20), glasses=True, beard=((40, 35, 35) if variant else False),
             talk=_say(c, role or f"thug{variant}", x, y, s, kw.get("pose", "stand")), **kw)
 
 def suit(c, x, y, s, t=0, face="smile", arms="down", col=(40, 50, 80), hair=(50, 40, 30), role=None, **kw):
-    c.aibek(x, y, s, t, face=face, arms=arms, cap=False, shirt=col, tie=True, ornament=False, hair=hair,
+    c.aibek(x, y, s, t, face=face, arms=_g(role, arms), cap=False, shirt=col, tie=True, ornament=False, hair=hair,
             pants=(35, 40, 55), talk=_say(c, role, x, y, s, kw.get("pose", "stand")), **kw)
 
 def relative(c, x, y, s, t=0, kind=0, face="smile", arms="down", role=None, **kw):
     k = kind % 4
     tk = _say(c, role or f"rel{k}", x, y, s, kw.get("pose", "stand"))
+    role = role or f"rel{k}"
     if k == 0:   # апай
-        c.aibek(x, y, s, t, face=face, arms=arms, scarf=((60, 150, 120), (255, 255, 255)), dress=(220, 120, 60), ornament=False, talk=tk, **kw)
+        c.aibek(x, y, s, t, face=face, arms=_g(role, arms), scarf=((60, 150, 120), (255, 255, 255)), dress=(220, 120, 60), ornament=False, talk=tk, **kw)
     elif k == 1:   # ағай
-        c.aibek(x, y, s, t, face=face, arms=arms, cap=False, shirt=(90, 140, 200), ornament=False, hair=(40, 30, 25), talk=tk, **kw)
+        c.aibek(x, y, s, t, face=face, arms=_g(role, arms), cap=False, shirt=(90, 140, 200), ornament=False, hair=(40, 30, 25), talk=tk, **kw)
     elif k == 2:   # жеңгей
-        c.aibek(x, y, s, t, face=face, arms=arms, cap=False, dress=(230, 90, 140), ornament=False, hair=(30, 20, 20), long_hair=True, talk=tk, **kw)
+        c.aibek(x, y, s, t, face=face, arms=_g(role, arms), cap=False, dress=(230, 90, 140), ornament=False, hair=(30, 20, 20), long_hair=True, talk=tk, **kw)
     else:   # нағашы
-        c.aibek(x, y, s, t, face=face, arms=arms, cap=False, shirt=(110, 70, 50), ornament=False, hair=(110, 110, 110),
+        c.aibek(x, y, s, t, face=face, arms=_g(role, arms), cap=False, shirt=(110, 70, 50), ornament=False, hair=(110, 110, 110),
                 hat="skullcap", talk=tk, **kw)
 
 
@@ -608,48 +617,49 @@ def bg_living():
 
 # ---------------------------------------------------------------- «ауырмасаң» cast
 def nurbol(c, x, y, s, t=0, face="smile", arms="down", role="nurbol", **kw):
-    c.aibek(x, y, s, t, face=face, arms=arms, cap=False, shirt=(70, 165, 95), ornament=False, hair=(35, 28, 25),
+    c.aibek(x, y, s, t, face=face, arms=_g(role, arms), cap=False, shirt=(70, 165, 95), ornament=False, hair=(35, 28, 25),
             talk=_say(c, role, x, y, s, kw.get("pose", "stand")), **kw)
 
 def erlan(c, x, y, s, t=0, face="cool", arms="hips", role="erlan", **kw):
-    c.aibek(x, y, s, t, face=face, arms=arms, cap=False, shirt=(200, 45, 45), pants=(40, 40, 45), ornament=False,
+    c.aibek(x, y, s, t, face=face, arms=_g(role, arms), cap=False, shirt=(200, 45, 45), pants=(40, 40, 45), ornament=False,
             hair=(20, 18, 18), talk=_say(c, role, x, y, s, kw.get("pose", "stand")), **kw)
 
 def gulnar(c, x, y, s, t=0, face="smile", arms="down", role="gulnar", **kw):
-    c.aibek(x, y, s, t, face=face, arms=arms, cap=False, dress=(240, 242, 248), ornament=False, hair=(50, 32, 25),
+    c.aibek(x, y, s, t, face=face, arms=_g(role, arms), cap=False, dress=(240, 242, 248), ornament=False, hair=(50, 32, 25),
             long_hair=True, talk=_say(c, role, x, y, s, kw.get("pose", "stand")), **kw)
     if kw.get("pose", "stand") != "sit":
         c.rect(x + 22 * s, y - 520 * s, x + 62 * s, y - 480 * s, (255, 255, 255), 3 * s)
         c.rect(x + 37 * s, y - 515 * s, x + 47 * s, y - 485 * s, RED); c.rect(x + 27 * s, y - 505 * s, x + 57 * s, y - 495 * s, RED)
 
 def host(c, x, y, s, t=0, face="smile", arms="down", role="host", **kw):
-    c.aibek(x, y, s, t, face=face, arms=arms, cap=False, shirt=(150, 40, 70), tie=True, ornament=False, hair=(30, 25, 25),
+    c.aibek(x, y, s, t, face=face, arms=_g(role, arms), cap=False, shirt=(150, 40, 70), tie=True, ornament=False, hair=(30, 25, 25),
             pants=(30, 30, 40), talk=_say(c, role, x, y, s, kw.get("pose", "stand")), **kw)
 
 def coach(c, x, y, s, t=0, face="think", arms="hips", role="coach", **kw):
-    c.aibek(x, y, s, t, face=face, arms=arms, cap=False, shirt=(45, 45, 50), pants=(60, 60, 70), ornament=False,
+    c.aibek(x, y, s, t, face=face, arms=_g(role, arms), cap=False, shirt=(45, 45, 50), pants=(60, 60, 70), ornament=False,
             hair=(25, 22, 20), beard=(45, 38, 35), talk=_say(c, role, x, y, s, kw.get("pose", "stand")), **kw)
 
 def dad(c, x, y, s, t=0, face="smile", arms="down", role="dad", **kw):
-    c.aibek(x, y, s, t, face=face, arms=arms, cap=False, shirt=(80, 110, 160), pants=(55, 55, 65), ornament=False,
+    c.aibek(x, y, s, t, face=face, arms=_g(role, arms), cap=False, shirt=(80, 110, 160), pants=(55, 55, 65), ornament=False,
             hair=(40, 32, 28), mustache=(55, 40, 32), talk=_say(c, role, x, y, s, kw.get("pose", "stand")), **kw)
 
 def doctor(c, x, y, s, t=0, face="think", arms="down", role="doctor", **kw):
-    c.aibek(x, y, s, t, face=face, arms=arms, cap=False, shirt=(246, 246, 250), tie=True, glasses=True, ornament=False,
+    c.aibek(x, y, s, t, face=face, arms=_g(role, arms), cap=False, shirt=(246, 246, 250), tie=True, glasses=True, ornament=False,
             hair=(150, 150, 150), pants=(70, 80, 100), talk=_say(c, role, x, y, s, kw.get("pose", "stand")), **kw)
     if kw.get("pose", "stand") != "sit":   # stethoscope
         c.line([(x - 40 * s, y - 570 * s), (x - 50 * s, y - 450 * s), (x, y - 410 * s), (x + 50 * s, y - 450 * s), (x + 40 * s, y - 570 * s)], (60, 60, 70), 6 * s)
         c.ell(x, y - 405 * s, 14 * s, 14 * s, (180, 180, 190), 4 * s)
 
 def surgeon(c, x, y, s, t=0, face="think", arms="down", role="surgeon", **kw):
-    c.aibek(x, y, s, t, face=face, arms=arms, cap=False, shirt=(70, 165, 160), pants=(70, 165, 160), ornament=False,
+    c.aibek(x, y, s, t, face=face, arms=_g(role, arms), cap=False, shirt=(70, 165, 160), pants=(70, 165, 160), ornament=False,
             hair=(30, 25, 25), talk=_say(c, role, x, y, s, kw.get("pose", "stand")), **kw)
     c.d.chord([v * SS for v in (x - 100 * s, y - 900 * s, x + 100 * s, y - 760 * s)], 180, 360, fill=(70, 165, 160), outline=OUT, width=int(5 * s * SS))
 
 def kid(c, x, y, s, t=0, k=0, face="happy", arms="up", **kw):
+    role = kw.pop("role", None)
     sh = [(240, 200, 60), (90, 140, 220), (230, 110, 160), (140, 90, 200)][k % 4]
-    c.aibek(x, y, s, t, face=face, arms=arms, cap=False, shirt=sh, ornament=False, hair=[(40, 30, 25), (90, 60, 40), (20, 20, 20), (60, 40, 30)][k % 4],
-            long_hair=(k % 2 == 1), talk=_say(c, kw.pop("role", None), x, y, s, kw.get("pose", "stand")), **kw)
+    c.aibek(x, y, s, t, face=face, arms=_g(role, arms), cap=False, shirt=sh, ornament=False, hair=[(40, 30, 25), (90, 60, 40), (20, 20, 20), (60, 40, 30)][k % 4],
+            long_hair=(k % 2 == 1), talk=_say(c, role, x, y, s, kw.get("pose", "stand")), **kw)
 
 def cast_leg(c, x, y, s):
     """white plaster cast over Aibek's left leg (stand pose)."""
