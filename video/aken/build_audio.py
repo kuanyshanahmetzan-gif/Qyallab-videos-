@@ -61,6 +61,8 @@ def spans(i, f, T, ls):
     return dp_spans(f, T, [l['text'] for l in ls])
 
 WL = {}
+# shorter subscribe reminder: «Ал сен бір күн кімнің денесінде оянғың келеді? Комментарийге жаз! Арнаға жазылып қой!»
+TRIM = {(7, 12): [(0, 8), (15, 17), (27, 30)]}
 # speech clouds only at the key moments (not on every line)
 BUB = {(0, 1), (0, 13), (1, 5), (1, 11), (2, 5), (3, 4), (4, 7), (4, 15), (5, 9), (5, 14), (6, 10), (7, 1), (7, 11)}
 tl = []; scenes = []; off = 0.0; allx = []
@@ -90,12 +92,25 @@ for i in range(8):
             m_ = max(len(z) for z in g); acc = np.zeros(m_ + 4000, np.float32)
             for j, z in enumerate(g): acc[j * 1300: j * 1300 + len(z)] += z * 0.5
             seg = acc
+        txt = l['text']; wt_override = None
+        if (i, l['idx']) in TRIM:   # keep only some phrases of this line (a shorter subscribe reminder)
+            ws_all = txt.split(); lw0 = WL[i][k]; pcs = []; wt_override = []; acc_t = 0.0; kept = []
+            for q0, q1 in TRIM[(i, l['idx'])]:
+                a0, b0 = lw0[q0][0] - 0.04, lw0[q1 - 1][1] + 0.08
+                pc = x[int(a0 * SR):int(b0 * SR)].copy()
+                if pcs: pcs.append(np.zeros(int(0.2 * SR), np.float32)); acc_t += 0.2
+                for q in range(q0, q1):
+                    wt_override.append((acc_t + lw0[q][0] - a0, acc_t + lw0[q][1] - a0)); kept.append(ws_all[q])
+                pcs.append(pc); acc_t += len(pc) / SR
+            seg = np.concatenate(pcs); txt = ' '.join(kept); lead = 0.04; tail = 0.08
         seg = np.array(seg, np.float32); fd = int(0.006 * SR); seg[:fd] *= np.linspace(0, 1, fd); seg[-fd:] *= np.linspace(1, 0, fd)
         d = len(seg) / SR
         r_ = (1 / V[who][1]) if who in V else 1.0
         lw = WL[i][k]
         wtimes = [[round(off + t0 + (a_ - cuts[k]) * r_, 3), round(off + t0 + (b_ - cuts[k]) * r_, 3)] for a_, b_ in lw]
-        tl.append(dict(scene=i, idx=l['idx'], who=who, role=l['role'], text=l['text'],
+        if wt_override is not None:
+            wtimes = [[round(off + t0 + a_, 3), round(off + t0 + b_, 3)] for a_, b_ in wt_override]
+        tl.append(dict(scene=i, idx=l['idx'], who=who, role=l['role'], text=txt,
                        start=round(off + t0 + max(0, lead), 3), end=round(off + t0 + d - max(0, tail), 3), words=wtimes, bubble=(i, l['idx']) in BUB))
         parts.append(seg); t0 += d
         if k < len(ls) - 1:   # a short breath between lines
