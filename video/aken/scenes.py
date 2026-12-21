@@ -1057,10 +1057,10 @@ def s7_no(c, t, s):
         c.img = Image.blend(c.img, Image.new('RGB', c.img.size, (255, 255, 255)), k * 0.9); c.d = ImageDraw.Draw(c.img)
 sh(7, 11, s7_no, cam=shake(push(1.0, 1.15), 5, 25))
 
-# CTA + 10 s end screen: Aibek on the left pointing, right side clear for YouTube's end-screen elements
+# CTA + 5 s end screen: Aibek on the left pointing, right side clear for YouTube's end-screen elements
 def s7_cta(c, t, s):
     rays(c, t, (20, 90, 150), (30, 110, 175))
-    end = t > s.dur - 10.0
+    end = t > s.dur - 5.0
     aibek(c, 430 if end else 520, 1040, 0.95, t, face="happy", arms="point" if end else "down")
     if not end:
         k = pop(t, 1.0, 0.3)
@@ -1072,7 +1072,7 @@ def s7_cta(c, t, s):
 SH_CTA = s7_cta
 
 _a, _b = bounds(7, 12)
-SH.append(Shot(_a, E.TL['total'] + 10.5, s7_cta, cam=push(1.0, 1.04), trans='dip', tdur=0.5))
+SH.append(Shot(_a, E.TL["total"] + 5.5, s7_cta, cam=push(1.0, 1.04), trans='dip', tdur=0.5))
 SH.sort(key=lambda x: x.start)
 E.TIMERS[:] = [(SC[1]['start'], SC[1]['start'] + 3.0, "07:00"), (SC[3]['start'], SC[3]['start'] + 3.0, "09:00"),
                (SC[4]['start'], SC[4]['start'] + 3.0, "МЕКТЕП"), (SC[6]['start'], SC[6]['start'] + 3.0, "23:58"),

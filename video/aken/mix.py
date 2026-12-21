@@ -8,7 +8,7 @@ SR = 44100
 TL = json.load(open(os.path.join(D, 'timeline.json')))
 LN = {(l['scene'], l['idx']): l for l in TL['lines']}
 SCS = TL['scenes']
-TOTAL = TL['total'] + 10.5; N = int(TOTAL * SR)
+TOTAL = TL['total'] + 5.5; N = int(TOTAL * SR)
 def load(p):
     r = subprocess.run(['ffmpeg', '-v', 'error', '-i', p, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True)
     return np.nan_to_num(np.frombuffer(r.stdout, np.float32).copy())

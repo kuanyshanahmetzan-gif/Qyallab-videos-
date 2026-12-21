@@ -7,7 +7,7 @@ SR = 44100; GAP = 0.7
 V = {'mama': (4, 1.0), 'aje': (3, 0.93), 'dauren': (3, 1.05), 'nurbol': (5, 1.04), 'erlan': (2.5, 1.03),
      'saule': (4, 0.98), 'boss': (-5, 0.96), 'asxat': (-2.5, 1.02), 'dad': (-4, 0.97)}
 L = json.load(open(D + 'lines.json'))
-W = {}
+W = {str(i): json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'words', f'{i}.json')))['words'] for i in range(8)}
 W6 = [(0, 2.4), (2.48, 5.04), (5.28, 14.8), (14.84, 23.84), (23.92, 30.32), (30.36, 32.48), (32.56, 34.48),
       (34.8, 43.28), (43.36, 45.92), (46.0, 50.08), (50.16, 55.28), (55.36, 56.88), (56.96, 59.12), (59.16, 61.6)]
 def load(f):
@@ -60,11 +60,17 @@ def spans(i, f, T, ls):
         return out
     return dp_spans(f, T, [l['text'] for l in ls])
 
+WL = {}
+# speech clouds only at the key moments (not on every line)
+BUB = {(0, 1), (0, 13), (1, 5), (1, 11), (2, 5), (3, 4), (4, 7), (4, 15), (5, 9), (5, 14), (6, 10), (7, 1), (7, 11)}
 tl = []; scenes = []; off = 0.0; allx = []
 for i in range(8):
     f = A + f'{i}.mp3'; x = load(f); T = len(x) / SR
     ls = [l for l in L if l['scene'] == i]
     sp = spans(i, f, T, ls); n = len(sp)
+    ws_ = [x for x in W[str(i)] if x['type'] == 'word']; WL[i] = []; q = 0
+    for l in ls:
+        nn = len(l['text'].split()); WL[i].append([(x['start'], x['end']) for x in ws_[q:q + nn]]); q += nn
     cuts = [0] + [(sp[k][1] + sp[k + 1][0]) / 2 for k in range(n - 1)] + [T]
     t0 = 0; parts = []
     for k, l in enumerate(ls):
@@ -86,8 +92,11 @@ for i in range(8):
             seg = acc
         seg = np.array(seg, np.float32); fd = int(0.006 * SR); seg[:fd] *= np.linspace(0, 1, fd); seg[-fd:] *= np.linspace(1, 0, fd)
         d = len(seg) / SR
+        r_ = (1 / V[who][1]) if who in V else 1.0
+        lw = WL[i][k]
+        wtimes = [[round(off + t0 + (a_ - cuts[k]) * r_, 3), round(off + t0 + (b_ - cuts[k]) * r_, 3)] for a_, b_ in lw]
         tl.append(dict(scene=i, idx=l['idx'], who=who, role=l['role'], text=l['text'],
-                       start=round(off + t0 + max(0, lead), 3), end=round(off + t0 + d - max(0, tail), 3)))
+                       start=round(off + t0 + max(0, lead), 3), end=round(off + t0 + d - max(0, tail), 3), words=wtimes, bubble=(i, l['idx']) in BUB))
         parts.append(seg); t0 += d
         if k < len(ls) - 1:   # a short breath between lines
             parts.append(np.zeros(int(0.25 * SR), np.float32)); t0 += 0.25

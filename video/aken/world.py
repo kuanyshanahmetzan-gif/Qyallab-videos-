@@ -26,7 +26,8 @@ def _say(c, role, x, y, s, pose="stand"):
     if role is None or (st["role"] != role and not (st["role"] == "both" and role in ("aibek", "dad"))):
         return 0.0
     top = y - (845 - (150 if pose == "sit" else 0)) * s
-    BUBBLES.append((x, top, _short(st["text"]), st["t0"]))
+    if st.get("bubble", True):
+        BUBBLES.append((x, top, _short(st["text"]), st["t0"]))
     return st["talk"]
 
 BUBBLES = []

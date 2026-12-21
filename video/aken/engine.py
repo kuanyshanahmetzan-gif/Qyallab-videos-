@@ -20,7 +20,7 @@ def set_state(T):
     if cur is None:
         st['role'] = None; return
     role = cur.get('role')
-    st['role'] = role; st['text'] = cur['text']; st['t0'] = cur['start']
+    st['role'] = role; st['text'] = cur['text']; st['t0'] = cur['start']; st['bubble'] = cur.get('bubble', True)
     i = int(T * 30)
     v = MOUTH[i] if i < len(MOUTH) else 0.0
     st['talk'] = 0.0 if v < 0.12 else min(1.0, v * 1.3)
@@ -77,6 +77,8 @@ def shake(base, amp=8, freq=31):
 def words_of(line):
     """approximate per-word times inside a line span (by character weight)."""
     ws = line['text'].split()
+    if line.get('words') and len(line['words']) == len(ws):
+        return [(w, a, b) for w, (a, b) in zip(ws, line['words'])]
     a, b = line['start'], line['end']
     b = a + (b - a) * 0.97
     wt = [len(w) + 2 + (6 if w.endswith('...') else 0) + (2 if w[-1] in '.,!?:' else 0) for w in ws]
