@@ -1,11 +1,11 @@
-"""TikTok parts (1080x1920, full screen) cut from «Егер сен ешқашан ауырмасаң ше?».
+"""TikTok parts (1080x1920, full screen) cut from «Егер сен бір күн әкеңнің денесінде оянсаң ше?».
 
 The 16:9 world is re-framed, not letterboxed: every frame shows the full height of the scene
 (heads and feet stay in), and the 9:16 window follows the speaker. Shots with no characters
 (title cards) are shown whole, and their own background pattern is continued above and below.
 
     python3 vertical.py analyse <part>   # cheap pass: where is the action in every frame
-    python3 vertical.py render <part>    # full-quality render + audio -> out/auyrmasan-tiktok-<part>.mp4
+    python3 vertical.py render <part>    # full-quality render + audio -> out/aken-tiktok-<part>.mp4
 """
 import json, math, os, subprocess, sys
 D = os.path.dirname(os.path.abspath(__file__)) + '/'
@@ -26,7 +26,8 @@ ROOT = os.path.abspath(D + '../..') + '/'
 OUT = ROOT + 'out/'
 
 PARTS = {
-    1: dict(a=115.0, b=140.4, hook=("Ине ауырмаса...", "Ерлан шошып кетті!")),
+    1: dict(a=0.0, b=22.9, hook=("Әкеммен денеміз", "ауысып кетті!")),
+    2: dict(a=99.75, b=122.55, hook=("12 жастағы бала", "әкесінің көлігінде!")),
 }
 HIDE_BUB = [False]   # hide speech bubbles while the hook title is on screen
 WV = 1080 * 9 / 16   # width of the 9:16 window at full scene height (world units)
@@ -296,8 +297,8 @@ def render(part):
     vid = f'{OUT}vt{part}_video.mp4'
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', vid], check=True)
     dur = n / FPS
-    final = f'{OUT}auyrmasan-tiktok-{part}.mp4'
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', vid, '-ss', f"{P['a']:.3f}", '-t', f'{dur:.3f}', '-i', OUT + 'auyrmasan-audio.m4a',
+    final = f'{OUT}aken-tiktok-{part}.mp4'
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', vid, '-ss', f"{P['a']:.3f}", '-t', f'{dur:.3f}', '-i', OUT + 'aken-audio.m4a',
                     '-map', '0:v', '-map', '1:a', '-c:v', 'copy',
                     '-af', f'afade=t=in:d=0.05,afade=t=out:st={dur - 0.5:.3f}:d=0.5', '-c:a', 'aac', '-b:a', '192k',
                     '-movflags', '+faststart', '-shortest', final], check=True)
