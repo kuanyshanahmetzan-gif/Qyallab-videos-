@@ -96,8 +96,10 @@ for i in range(8):
         if (i, l['idx']) in TRIM:   # keep only some phrases of this line (a shorter subscribe reminder)
             ws_all = txt.split(); lw0 = WL[i][k]; pcs = []; wt_override = []; acc_t = 0.0; kept = []
             for q0, q1 in TRIM[(i, l['idx'])]:
-                a0, b0 = lw0[q0][0] - 0.04, lw0[q1 - 1][1] + 0.08
-                pc = x[int(a0 * SR):int(b0 * SR)].copy()
+                a0 = lw0[q0][0] - 0.03 if q0 == 0 else max(lw0[q0][0] - 0.03, lw0[q0 - 1][1] + 0.01)
+                b0 = lw0[q1 - 1][1] + 0.06 if q1 >= len(lw0) else min(lw0[q1 - 1][1] + 0.06, lw0[q1][0] - 0.02)
+                pc = x[int(a0 * SR):int(b0 * SR)].copy(); fz = int(0.025 * SR)
+                pc[:fz] *= np.linspace(0, 1, fz); pc[-fz:] *= np.linspace(1, 0, fz)   # no clicks / half-syllables at the joins
                 if pcs: pcs.append(np.zeros(int(0.2 * SR), np.float32)); acc_t += 0.2
                 for q in range(q0, q1):
                     wt_override.append((acc_t + lw0[q][0] - a0, acc_t + lw0[q][1] - a0)); kept.append(ws_all[q])
