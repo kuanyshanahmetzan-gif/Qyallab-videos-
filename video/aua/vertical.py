@@ -1,11 +1,11 @@
-"""TikTok parts (1080x1920, full screen) cut from «Егер сен бір күн әкеңнің денесінде оянсаң ше?».
+"""TikTok parts (1080x1920, full screen) cut from «Егер ауа ақылы болса ше?».
 
 The 16:9 world is re-framed, not letterboxed: every frame shows the full height of the scene
 (heads and feet stay in), and the 9:16 window follows the speaker. Shots with no characters
 (title cards) are shown whole, and their own background pattern is continued above and below.
 
     python3 vertical.py analyse <part>   # cheap pass: where is the action in every frame
-    python3 vertical.py render <part>    # full-quality render + audio -> out/aken-tiktok-<part>.mp4
+    python3 vertical.py render <part>    # full-quality render + audio -> out/aua-tiktok-<part>.mp4
 """
 import json, math, os, subprocess, sys
 D = os.path.dirname(os.path.abspath(__file__)) + '/'
@@ -26,9 +26,11 @@ ROOT = os.path.abspath(D + '../..') + '/'
 OUT = ROOT + 'out/'
 
 PARTS = {
-    1: dict(a=0.0, b=22.9, hook=("Әкеммен денеміз", "ауысып кетті!")),
-    2: dict(a=99.75, b=122.55, hook=("12 жастағы бала", "әкесінің көлігінде!")),
+    1: dict(a=0.0, b=37.95, hook=("Егер ауа ақылы", "болса ше?!"), cta="Жалғасы — 2-бөлімде!"),
+    2: dict(a=141.9, b=185.35, hook=("Ықылық = −20 ₸!", "Автобустағы ағай"), cta="Толық видео — YouTube-та!"),
 }
+FOCUS = {2: [(148.5, 165.35, 790), (173.6, 185.4, 790)]}   # (from, to, world x): keep Aibek AND the hiccuping ағай in view
+CUR = [0]
 HIDE_BUB = [False]   # hide speech bubbles while the hook title is on screen
 WV = 1080 * 9 / 16   # width of the 9:16 window at full scene height (world units)
 FIT_W = 1700         # world width shown for character-less cards
@@ -46,8 +48,12 @@ def draw_world(s, T):
     c = Q.Canvas((0, 0, 0))
     Q.STATE['T'] = T
     world.FRAME_CHARS.clear()
+    world.HEADS.clear(); world.FROZEN.clear(); world.OVR.clear()
     s.fn(c, T - s.start, s)
     chars = list(world.FRAME_CHARS)
+    if HIDE_BUB[0]:
+        world.BUBBLES.clear()
+    E.draw_tags(c, T)   # the air balance above every head
     if not HIDE_BUB[0]:
         world.draw_bubbles(c)
     bubbles = list(world.DRAWN_BUBBLES)
@@ -58,6 +64,9 @@ def target(s, T, chars, bubbles):
     z, cx, cy = s.cam(T - s.start, s) if s.cam else (1.0, 960, 540)
     if not chars:
         return 'fit', None, z, cy
+    for a_, b_, fx in FOCUS.get(CUR[0], []):
+        if a_ <= T < b_:
+            return 'crop', fx, z, cy
     if bubbles:
         hx, bx, bw = bubbles[0]
         x = (hx + bx) / 2
@@ -101,12 +110,15 @@ def analyse(part):
             x += (tx - x) * (1 - math.exp(-1 / (FPS * 0.28)))   # smooth follow, ~0.3 s
             track.append({'mode': 'crop', 'x': x})
         i = j
+    if part == 1:   # the opening title card: show it whole
+        for i in range(min(len(track), int(2.1 * FPS))): track[i] = {'mode': 'fit'}
     json.dump(track, open(f'{OUT}vt{part}_track.json', 'w'))
     print('analysed', part, len(track))
 
 
 def ana_chunk(part, a, b, out):
     P = PARTS[part]; rows = []
+    CUR[0] = part
     for i in range(a, b):
         T = P['a'] + i / FPS
         E.set_state(T)
@@ -164,6 +176,8 @@ def crop_frame(c, x, z, cy):
 def render_shot(k, T, tr):
     s = A.SHOTS[k]
     z, cx, cy = s.cam(T - s.start, s) if s.cam else (1.0, 960, 540)
+    if any(a_ <= T < b_ for a_, b_, _ in FOCUS.get(CUR[0], [])):
+        z, cy = 1.0, 540   # two people in view: no zoom
     if tr['mode'] == 'fit':
         world.VWIN = None
     else:
@@ -236,7 +250,7 @@ def overlays(im, T, part, t):
             d.text((VW / 2, 390), l2, font=E.f1(60, 880), fill=(255, 255, 255), anchor='mm', stroke_width=7, stroke_fill=(20, 20, 20))
     # call to action (last 2.8 s)
     if t > dur - 2.8:
-        txt = "Толық видео арнада!"
+        txt = P["cta"]
         f = E.f1(54, 900); w = d.textlength(txt, font=f) + 70
         d.rounded_rectangle((VW / 2 - w / 2, 230, VW / 2 + w / 2, 330), 50, fill=(225, 70, 70), outline=(43, 43, 43), width=5)
         d.text((VW / 2, 280), txt, font=f, fill=(255, 255, 255), anchor='mm')
@@ -273,6 +287,7 @@ def frame(part, track, i):
 
 
 def chunk(part, a, b, out):
+    CUR[0] = part
     track = json.load(open(f'{OUT}vt{part}_track.json'))
     ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{VW}x{VH}', '-r', str(FPS),
                            '-i', '-', '-c:v', 'libx264', '-crf', '18', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', out],
@@ -297,8 +312,8 @@ def render(part):
     vid = f'{OUT}vt{part}_video.mp4'
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', vid], check=True)
     dur = n / FPS
-    final = f'{OUT}aken-tiktok-{part}.mp4'
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', vid, '-ss', f"{P['a']:.3f}", '-t', f'{dur:.3f}', '-i', OUT + 'aken-audio.m4a',
+    final = f'{OUT}aua-tiktok-{part}.mp4'
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', vid, '-ss', f"{P['a']:.3f}", '-t', f'{dur:.3f}', '-i', OUT + 'aua-audio.m4a',
                     '-map', '0:v', '-map', '1:a', '-c:v', 'copy',
                     '-af', f'afade=t=in:d=0.05,afade=t=out:st={dur - 0.5:.3f}:d=0.5', '-c:a', 'aac', '-b:a', '192k',
                     '-movflags', '+faststart', '-shortest', final], check=True)
@@ -317,5 +332,6 @@ if __name__ == '__main__':
         render(int(sys.argv[2]))
     elif MODE == 'still':   # still <part> <seconds into part> <png>
         part = int(sys.argv[2]); i = int(float(sys.argv[3]) * FPS)
+        CUR[0] = part
         track = json.load(open(f'{OUT}vt{part}_track.json'))
         frame(part, track, i).save(sys.argv[4])

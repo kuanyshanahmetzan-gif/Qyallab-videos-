@@ -162,7 +162,9 @@ def _tag(c, x, top, s, T, v, fill, dv=0, du=0.0, side=False, low=False):
         cx, cy = x + (1 if x < 1500 else -1) * (210 * s + w / 2), top + 150 * s
     else:
         cx, cy = x, max(40 + hh / 2, top - 30 * s - hh / 2)
-    cx = clamp(cx, w / 2 + 20, 1900 - w / 2)
+    import world as _w
+    lo, hi = _w.VWIN if _w.VWIN else (0, 1920)
+    cx = clamp(cx, lo + w / 2 + 20, hi - w / 2 - 20)
     if low and int(T * 3) % 2 == 0: fill = (200, 40, 40)
     c.rect(cx - w / 2, cy - hh / 2, cx + w / 2, cy + hh / 2, fill, 4 * max(0.6, min(1, s * 1.2)), r=hh / 2)
     c.text(cx, cy, txt, size, fill=(255, 255, 255), path=FB)
@@ -178,6 +180,8 @@ def draw_tags(c, T):
     done, seen = set(), {}
     for x, top, s, r in world.HEADS:
         k = seen.get(r, 0); seen[r] = k + 1
+        if world.VWIN and not (world.VWIN[0] - 20 < x < world.VWIN[1] + 20): continue   # not in the 9:16 window
+        if world.VWIN and s < 0.5: continue   # tiny background crowd in 9:16: too cluttered
         side = any(abs(b[0] - x) < 1 for b in world.BUBBLES)   # a speech cloud is above the head: put the tag beside it
         if any(abs(fx - x) < 40 for fx in world.FROZEN):       # frozen = the balance ran out
             _tag(c, x, top, s, T, 0, (200, 40, 40), side=side); continue
