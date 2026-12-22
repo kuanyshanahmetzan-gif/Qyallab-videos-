@@ -200,7 +200,10 @@ class Canvas:
             hang = arms in ("down", "bags") or (arms in ("think", "point", "wave") and sx == -1)
             sh = (sx * 90, Y(-492)) if hang else (sx * 88, Y(-525))
             if not hang and not (arms in ("phone", "think") and (arms == "phone" or sx == 1)):
-                sh = (sx * 80, Y(-530))
+                sh = (sx * 82, Y(-528))
+                if arms in ("up", "point", "wave"):   # a straight arm keeps the same length as a hanging one
+                    ddx, ddy = hx - sh[0], Y(hy_) - sh[1]; dd = math.hypot(ddx, ddy) or 1
+                    hx, hy_ = sh[0] + ddx / dd * 275, sh[1] + ddy / dd * 275 - dy
                 jx, jy = (sx * 150, Y(-415)) if arms == "hips" else (hx, Y(hy_))
                 dx, dy_ = jx - sh[0], jy - sh[1]; dl = math.hypot(dx, dy_) or 1
                 lifted[sx] = (sh, (dx / dl, dy_ / dl))
@@ -228,11 +231,11 @@ class Canvas:
                 if sx in lifted:   # a short sleeve turned along the raised arm
                     (px0, py0), (ux, uy) = lifted[sx]
                     nx, ny = -uy, ux
-                    L0, L1, hw = -8, 78, 40
+                    L0, L1, hw = -6, 70, 25
                     q = [(px0 + ux * L0 + nx * hw, py0 + uy * L0 + ny * hw), (px0 + ux * L1 + nx * hw * 0.92, py0 + uy * L1 + ny * hw * 0.92),
                          (px0 + ux * L1 - nx * hw * 0.92, py0 + uy * L1 - ny * hw * 0.92), (px0 + ux * L0 - nx * hw, py0 + uy * L0 - ny * hw)]
                     self.poly([P(*v) for v in q], col, ow)
-                    self.ell(*P(px0 - ux * 6, py0 - uy * 6), 36 * s, 36 * s, col)
+                    self.ell(*P(px0, py0), 25 * s, 25 * s, col)
                     self.line([P(*q[1]), P(*q[2])], OUT, ow)
                     self.line([P(*q[0]), P(*q[1])], OUT, ow); self.line([P(*q[2]), P(*q[3])], OUT, ow * 0.6)
                 else:

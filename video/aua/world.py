@@ -23,6 +23,7 @@ def _say(c, role, x, y, s, pose="stand"):
     """returns mouth openness for `role`; queues a cloud with its words above the head."""
     st = Q.STATE
     FRAME_CHARS.append((x, y, s, role))
+    HEADS.append((x, y - (845 - (150 if pose == "sit" else 0)) * s, s, role))
     if role is None or (st["role"] != role and not (st["role"] == "both" and role in ("aibek", "dad"))):
         return 0.0
     top = y - (845 - (150 if pose == "sit" else 0)) * s
@@ -31,6 +32,7 @@ def _say(c, role, x, y, s, pose="stand"):
     return st["talk"]
 
 BUBBLES = []
+HEADS = []          # (x, head_top_y, scale, role): where the balance tags go
 FRAME_CHARS = []    # (x, feet_y, scale, role) of every character drawn this frame (used by vertical reframing)
 DRAWN_BUBBLES = []  # (head_x, bubble_x, bubble_w) of clouds drawn this frame
 VWIN = None         # (x0, x1) visible world window when rendering 9:16 parts; clouds are kept inside it

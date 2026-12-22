@@ -40,8 +40,10 @@ class Shot:
         c = Canvas((0, 0, 0))
         t = T - self.start
         Q.STATE['T'] = T
-        self.fn(c, t, self)
         import world
+        world.HEADS.clear()
+        self.fn(c, t, self)
+        self._tagged = draw_tags(c, T)
         world.draw_bubbles(c)
         z, cx, cy = self.cam(t, self) if self.cam else (1.0, 960, 540)
         return cam_final(c, z, cx, cy)
@@ -140,13 +142,43 @@ def timer(im, T):
 HUDS = []   # dict(name, pts=[(t, value)], on=[(a, b)], y, fill): live air-balance pills, top-right
 def fmt(v):
     return f"{int(round(v)):,}".replace(',', ' ')
-def hud(im, T):
+def hud_val(h, T):
+    pts = h['pts']; j = max([k for k, (t, _) in enumerate(pts) if t <= T] or [0])
+    v1 = pts[j][1]; v0 = pts[j - 1][1] if j > 0 else v1; k = clamp((T - pts[j][0]) / 0.5) if T >= pts[j][0] else 1.0
+    return v0 + (v1 - v0) * ease(k), v0, v1, pts[j][0], j
+def draw_tags(c, T):
+    """balance tag right above the head of its character (in world coordinates, before the camera)."""
+    import world
+    heads = {r: (x, top, s) for x, top, s, r in world.HEADS if r}
+    done = set()
+    for h in HUDS:
+        r = h.get('role')
+        if r not in heads or not any(a <= T < b for a, b in h['on']): continue
+        x, top, s = heads[r]; v, v0, v1, tj, j = hud_val(h, T)
+        size = 44 * max(0.85, min(1.1, s * 1.2))
+        txt = f"{fmt(v)} ₸"; w = c.tw(txt, size, FB) + size * 1.3; hh = size * 1.55
+        side = any(abs(b[0] - x) < 1 for b in world.BUBBLES)   # a speech cloud is above the head: put the tag beside it
+        if side:
+            cx, cy = x + (1 if x < 1500 else -1) * (210 * s + w / 2), top + 150 * s
+        else:
+            cx, cy = x, max(40 + hh / 2, top - 30 * s - hh / 2)
+        cx = clamp(cx, w / 2 + 20, 1900 - w / 2)
+        low = v1 <= 50
+        fill = (200, 40, 40) if low and int(T * 3) % 2 == 0 else h.get('fill', (30, 120, 70))
+        c.rect(cx - w / 2, cy - hh / 2, cx + w / 2, cy + hh / 2, fill, 4, r=hh / 2)
+        c.text(cx, cy, txt, size, fill=(255, 255, 255), path=FB)
+        if not side: c.poly([(cx - 10, cy + hh / 2 - 2), (cx + 10, cy + hh / 2 - 2), (cx, cy + hh / 2 + 12)], fill, 3)
+        if j > 0 and 0 <= T - tj < 1.3 and v1 != v0:
+            u = (T - tj) / 1.3; dv = v1 - v0
+            c.text(cx + w / 2 + 20 + c.tw(fmt(abs(dv)), size * 1.2, FB) / 2 + 10, cy - 30 * u, ('+' if dv > 0 else '−') + fmt(abs(dv)), size * 1.2,
+                   fill=(90, 230, 120) if dv > 0 else (255, 80, 80), stroke=5, path=FB)
+        done.add(r)
+    return done
+def hud(im, T, skip=()):
     d = ImageDraw.Draw(im); row = 0
     for h in HUDS:
-        if not any(a <= T < b for a, b in h['on']): continue
-        pts = h['pts']; j = max([k for k, (t, _) in enumerate(pts) if t <= T] or [0])
-        v1 = pts[j][1]; v0 = pts[j - 1][1] if j > 0 else v1; k = clamp((T - pts[j][0]) / 0.5) if T >= pts[j][0] else 1.0
-        v = v0 + (v1 - v0) * ease(k)
+        if not any(a <= T < b for a, b in h['on']) or h.get('role') in skip: continue
+        v, v0, v1, tj, j = hud_val(h, T); pts = h['pts']
         y = 51 + row * 78; row += 1
         low = v1 <= 50
         fill = (200, 40, 40) if low and int(T * 3) % 2 == 0 else h.get('fill', (30, 120, 70))
@@ -167,6 +199,7 @@ def frame(shots, T):
         if s.start <= T: i = k
     s = shots[i]
     im = s.render(T)
+    tagged = getattr(s, '_tagged', set())
     tt = T - s.start
     if i > 0 and s.trans != 'cut' and tt < s.tdur:
         p = shots[i - 1]
@@ -195,7 +228,7 @@ def frame(shots, T):
                 im = Image.blend(Image.new('RGB', im.size), im, (tt - s.tdur / 2) / (s.tdur / 2))
     logo(im)
     timer(im, T)
-    hud(im, T)
+    hud(im, T, tagged)
     if s.subs:
         subtitle(im, T)
     return im

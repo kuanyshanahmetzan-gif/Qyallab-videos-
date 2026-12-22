@@ -1108,7 +1108,7 @@ def s7_drop(c, t, s):
     for w, x, o in vals:
         if t > at(s, WF(7, 10, w, o)): v = x
     if stop: v = 0
-    counter(c, 960, 160, v, 80, bg=(200, 40, 40) if v <= 100 else (30, 120, 70))
+    counter(c, 1520, 220, v, 70, bg=(200, 40, 40) if v <= 100 else (30, 120, 70))
 sh(7, 10, s7_drop, cam=push(1.0, 1.12, 960, 380))
 def s7_run(c, t, s, thumb=True, cork=0.0, wind_=0.0, hug=False):
     use(c, bg_backstage())
@@ -1218,11 +1218,20 @@ def s8_sun(c, t, s):
     phone_app(c, 1150, 520, 0.75, [("ДЗЫНЬ!", 46, APP), ("Жаңа қызмет:", 34, OUT), ("КҮН СӘУЛЕСІ+", 46, (230, 150, 20)), ("7 күн тегін", 34, GREEN)], sc=pop(t, 0.1))
 sh(8, 3, s8_sun, cam=push(1.0, 1.08, 900, 520), trans='flash')
 
-# CTA + 5 s end screen: Aibek on the left pointing, right side clear for YouTube's end-screen elements
+# CTA + 3 s end: Aibek on the left points at a red «АРНАҒА ЖАЗЫЛ!» sign
 def s8_cta(c, t, s):
     rays(c, t, (20, 90, 150), (30, 110, 175))
-    end = t > s.dur - 5.0
+    end = t > s.dur - 3.0
     aibek(c, 430 if end else 520, 1040, 0.95, t, face="happy", arms="point" if end else "phone")
+    if end:   # the last 3 s: a red «subscribe» sign that Aibek points at
+        k = pop(t, s.dur - 3.0 + 0.1, 0.3); pul = 1 + 0.04 * math.sin(t * 8)
+        if k > 0.02:
+            w, h = 760 * k * pul, 150 * k * pul; cx, cy = 1330, 225
+            c.rect(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2, (225, 30, 40), 8, r=h / 2)
+            c.text(cx, cy, "АРНАҒА ЖАЗЫЛ!", 70 * k * pul, fill=WHITE, path=FB)
+            for j in range(3):   # small motion lines from the finger to the sign
+                u = ((t * 1.5 + j / 3) % 1.0)
+                x0 = lerp(800, 900, u); c.line([(x0, 445 - (x0 - 752) * 0.383), (x0 + 40, 445 - (x0 + 40 - 752) * 0.383)], WHITE, 6)
     if not end:
         k = pop(t, 0.6, 0.3)
         if k:
@@ -1232,7 +1241,7 @@ def s8_cta(c, t, s):
                 label(c, 1180 + j * 240, 520, a, 40, bg=[(60, 140, 200), (200, 80, 140), (220, 120, 40)][j], sc=pop(t, at(s, WF(8, 4, w))))
             c.text(1420, 680, "комментке жаз!", 40 * max(0.01, k), fill=(90, 90, 100))
 _a, _b = bounds(8, 4)
-SH.append(Shot(_a, E.TL["total"] + 5.5, s8_cta, cam=push(1.0, 1.04), trans='dip', tdur=0.5))
+SH.append(Shot(_a, E.TL["total"] + 3.5, s8_cta, cam=push(1.0, 1.04), trans='dip', tdur=0.5))
 SH.sort(key=lambda x: x.start)
 
 
@@ -1249,9 +1258,9 @@ _a0 = WF(4, 2, "Он"); _a1 = LS(4, 3)
 A_PTS += [(_a0 + (_a1 - _a0) * k / 10, 800 + 20 * (k + 1)) for k in range(10)]
 A_PTS += [(WF(4, 9, "Плюс"), 2000), (WF(4, 14, "Дзынь"), 1900), (WF(5, 9, "екі"), 1700),
           (WF(6, 1, "Минус"), 1500), (WF(6, 5, "Минус"), 1460), (WF(7, 6, "бәрін"), 3)]
-E.HUDS[:] = [dict(name="АЙБЕК", pts=A_PTS, on=[(LS(0, 3), SC[1]['start'] - 0.4), (SC[1]['start'] + 0.3, LS(4, 3) - 0.05),
+E.HUDS[:] = [dict(name="АЙБЕК", role="aibek", pts=A_PTS, on=[(LS(0, 3), SC[1]['start'] - 0.4), (SC[1]['start'] + 0.3, LS(4, 3) - 0.05),
                                                  (LS(4, 4), LS(6, 2) - 0.05), (LS(6, 4), LS(7, 9) - 0.2), (LS(7, 11), SC[8]['start'] - 0.3)]),
-             dict(name="АЙША", fill=(150, 60, 140),
+             dict(name="АЙША", role="aisha", fill=(150, 60, 140),
                   pts=[(0, 300), (WF(7, 6, "бәрін"), 1760), (WF(7, 10, "Мың"), 1000), (WF(7, 10, "Бес"), 500), (WF(7, 10, "Жүз", 1), 100),
                        (WF(7, 10, "Он"), 10), (WF(7, 10, "Дыбыс"), 0), (WF(7, 21, "Дзынь", 0), 200), (WF(7, 21, "Дзынь", 1), 250),
                        (WF(7, 21, "Дзынь", 2), 350), (WF(7, 21, "Дзынь", 3), 370), (WF(7, 21, "Дзынь-дзынь-дзынь"), 4370)],
