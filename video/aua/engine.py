@@ -41,7 +41,7 @@ class Shot:
         t = T - self.start
         Q.STATE['T'] = T
         import world
-        world.HEADS.clear()
+        world.HEADS.clear(); world.FROZEN.clear(); world.OVR.clear()
         self.fn(c, t, self)
         self._tagged = draw_tags(c, T)
         world.draw_bubbles(c)
@@ -146,33 +146,49 @@ def hud_val(h, T):
     pts = h['pts']; j = max([k for k, (t, _) in enumerate(pts) if t <= T] or [0])
     v1 = pts[j][1]; v0 = pts[j - 1][1] if j > 0 else v1; k = clamp((T - pts[j][0]) / 0.5) if T >= pts[j][0] else 1.0
     return v0 + (v1 - v0) * ease(k), v0, v1, pts[j][0], j
+# air balance of every other character (₸)
+BAL = {"mama": 860, "aje": 640, "dauren": 1240, "erlan": 310, "ata": 520, "agai": 600, "teacher": 730, "adman": 5400,
+       "seller": 910, "bai": 999000, "bai2": 750000, "expert": 2600, "phone": 1500}
+def _bal(role, k, T):
+    if role in BAL: base = BAL[role]
+    else:
+        import zlib
+        base = 150 + (zlib.crc32(f"{role}{k}".encode()) % 140) * 10   # 150 … 1540, fixed per extra
+    return base
+def _tag(c, x, top, s, T, v, fill, dv=0, du=0.0, side=False, low=False):
+    size = 44 * max(0.55, min(1.1, s * 1.2))
+    txt = f"{fmt(v)} ₸"; w = c.tw(txt, size, FB) + size * 1.3; hh = size * 1.55
+    if side:
+        cx, cy = x + (1 if x < 1500 else -1) * (210 * s + w / 2), top + 150 * s
+    else:
+        cx, cy = x, max(40 + hh / 2, top - 30 * s - hh / 2)
+    cx = clamp(cx, w / 2 + 20, 1900 - w / 2)
+    if low and int(T * 3) % 2 == 0: fill = (200, 40, 40)
+    c.rect(cx - w / 2, cy - hh / 2, cx + w / 2, cy + hh / 2, fill, 4 * max(0.6, min(1, s * 1.2)), r=hh / 2)
+    c.text(cx, cy, txt, size, fill=(255, 255, 255), path=FB)
+    if not side: c.poly([(cx - 10 * size / 44, cy + hh / 2 - 2), (cx + 10 * size / 44, cy + hh / 2 - 2), (cx, cy + hh / 2 + 12 * size / 44)], fill, 3)
+    if dv and 0 <= du < 1.3:
+        u = du / 1.3
+        c.text(cx + w / 2 + 20 + c.tw(fmt(abs(dv)), size * 1.2, FB) / 2 + 10, cy - 30 * u, ('+' if dv > 0 else '−') + fmt(abs(dv)), size * 1.2,
+               fill=(90, 230, 120) if dv > 0 else (255, 80, 80), stroke=5, path=FB)
 def draw_tags(c, T):
-    """balance tag right above the head of its character (in world coordinates, before the camera)."""
+    """an air-balance tag right above the head of EVERY character in the frame (world coordinates, before the camera)."""
     import world
-    heads = {r: (x, top, s) for x, top, s, r in world.HEADS if r}
-    done = set()
-    for h in HUDS:
-        r = h.get('role')
-        if r not in heads or not any(a <= T < b for a, b in h['on']): continue
-        x, top, s = heads[r]; v, v0, v1, tj, j = hud_val(h, T)
-        size = 44 * max(0.85, min(1.1, s * 1.2))
-        txt = f"{fmt(v)} ₸"; w = c.tw(txt, size, FB) + size * 1.3; hh = size * 1.55
+    hudby = {h.get('role'): h for h in HUDS if h.get('role')}
+    done, seen = set(), {}
+    for x, top, s, r in world.HEADS:
+        k = seen.get(r, 0); seen[r] = k + 1
         side = any(abs(b[0] - x) < 1 for b in world.BUBBLES)   # a speech cloud is above the head: put the tag beside it
-        if side:
-            cx, cy = x + (1 if x < 1500 else -1) * (210 * s + w / 2), top + 150 * s
+        if any(abs(fx - x) < 40 for fx in world.FROZEN):       # frozen = the balance ran out
+            _tag(c, x, top, s, T, 0, (200, 40, 40), side=side); continue
+        if r in hudby:
+            h = hudby[r]; v, v0, v1, tj, j = hud_val(h, T)
+            _tag(c, x, top, s, T, v, h.get('fill', (30, 120, 70)), dv=(v1 - v0) if j > 0 else 0, du=T - tj, side=side, low=v1 <= 50)
+            done.add(r)
+        elif r in world.OVR:
+            _tag(c, x, top, s, T, world.OVR[r], (30, 120, 70), side=side, low=world.OVR[r] <= 50)
         else:
-            cx, cy = x, max(40 + hh / 2, top - 30 * s - hh / 2)
-        cx = clamp(cx, w / 2 + 20, 1900 - w / 2)
-        low = v1 <= 50
-        fill = (200, 40, 40) if low and int(T * 3) % 2 == 0 else h.get('fill', (30, 120, 70))
-        c.rect(cx - w / 2, cy - hh / 2, cx + w / 2, cy + hh / 2, fill, 4, r=hh / 2)
-        c.text(cx, cy, txt, size, fill=(255, 255, 255), path=FB)
-        if not side: c.poly([(cx - 10, cy + hh / 2 - 2), (cx + 10, cy + hh / 2 - 2), (cx, cy + hh / 2 + 12)], fill, 3)
-        if j > 0 and 0 <= T - tj < 1.3 and v1 != v0:
-            u = (T - tj) / 1.3; dv = v1 - v0
-            c.text(cx + w / 2 + 20 + c.tw(fmt(abs(dv)), size * 1.2, FB) / 2 + 10, cy - 30 * u, ('+' if dv > 0 else '−') + fmt(abs(dv)), size * 1.2,
-                   fill=(90, 230, 120) if dv > 0 else (255, 80, 80), stroke=5, path=FB)
-        done.add(r)
+            _tag(c, x, top, s, T, _bal(r, k, T), (60, 110, 150), side=side)
     return done
 def hud(im, T, skip=()):
     d = ImageDraw.Draw(im); row = 0

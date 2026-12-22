@@ -32,6 +32,8 @@ def _say(c, role, x, y, s, pose="stand"):
     return st["talk"]
 
 BUBBLES = []
+OVR = {}            # role -> balance set by the scene this frame
+FROZEN = []         # x of characters frozen this frame (their balance shows 0 ₸)
 HEADS = []          # (x, head_top_y, scale, role): where the balance tags go
 FRAME_CHARS = []    # (x, feet_y, scale, role) of every character drawn this frame (used by vertical reframing)
 DRAWN_BUBBLES = []  # (head_x, bubble_x, bubble_w) of clouds drawn this frame

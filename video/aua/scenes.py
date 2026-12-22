@@ -204,7 +204,7 @@ def seller(c, x, y, s, t=0, face="smile", arms="down", role="seller", **kw):
 def bai(c, x, y, s, t=0, face="smile", arms="down", **kw):
     suit(c, x, y, s, t, face=face, arms=arms, col=(30, 30, 38), hair=(30, 25, 25), role="bai", **kw)
 def bai2(c, x, y, s, t=0, face="happy", arms="down", **kw):
-    suit(c, x, y, s, t, face=face, arms=arms, col=(120, 30, 50), hair=(150, 110, 60), **kw)
+    suit(c, x, y, s, t, face=face, arms=arms, col=(120, 30, 50), hair=(150, 110, 60), role="bai2", **kw)
 def expert(c, x, y, s, t=0, face="surprised", arms="down", **kw):
     prof(c, x, y, s, t, face=face, arms=arms, variant=0, role="expert", **kw)
 def crowd(c, x0, x1, y, n, s, t, seed=1, face="smile", arms="down", sit=False):
@@ -326,6 +326,7 @@ def coin_rain(c, t, n=14, seed=3, up=False):
 
 def frozen(c, x, y, s):
     """a frozen person's blue tint frame + ice sparkles."""
+    import world; world.FROZEN.append(x)
     for k in range(5):
         a = k * 1.3
         star_x(c, x + math.cos(a) * 150 * s, y - 500 * s + math.sin(a) * 260 * s, 18 * s, (190, 230, 255), 4, 3)
@@ -699,7 +700,7 @@ def s2_in(c, t, s, hic=0, turn=False, aje_=None, agai_face="surprised", laugh=Fa
     if aje_ is not None:
         aje(c, 1330, 1020, 0.74, t, face=aje_, arms="point" if aje_ == "angry" else "down")
     if hic:
-        label(c, 1000, 160, f"АҒАЙ  {E.fmt(hic)} ₸", 40, bg=(30, 120, 70))
+        import world; world.OVR["agai"] = hic   # the hiccups are billed on his own head tag
 def s2_quiet(c, t, s):
     s2_in(c, t, s)
     if t > at(s, WF(2, 2, "Сөз")):
@@ -938,8 +939,7 @@ def s5_sneeze(c, t, s):
     s5_vip(c, t, s, sneeze=True)
     k = int(t / 0.45)
     if k < 5 and (t % 0.45) < 0.3:
-        big_text(c, 800, 300, "АПЧХИ!", 70, 1.0, fill=WHITE)
-    label(c, 330, 330, f"×{min(5, k + 1)}", 50, bg=(200, 40, 40))
+        big_text(c, 850, 252, f"АПЧХИ! ×{min(5, k + 1)}", 58, 1.0, fill=WHITE)
 sh(5, 4, s5_sneeze, cam=shake(push(1.1, 1.18, 760, 450), 3, 22))
 sh(5, 5, lambda c, t, s: s5_vip(c, t, s, expert_=True), cam=push(1.05, 1.15, 1400, 480), trans='whip')
 def s5_offer(c, t, s):

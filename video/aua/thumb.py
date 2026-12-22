@@ -116,7 +116,10 @@ gl = layer(); gl.poly([(1500, 410), (1560, 410), (1390, 880), (1330, 880)], (255
 img = Image.alpha_composite(img, gl.img)
 # floating "−30 ₸" / "−10 ₸" price tags around the head
 tg = layer()
-for x, y, s_, txt in [(930, 300, 50, "−30 ₸"), (180, 560, 42, "−10 ₸"), (960, 560, 38, "−5 ₸")]:
+bt = 1480 - 845 * 1.35 - 40; tg.rect(470, bt - 44, 650, bt + 44, (215, 30, 45, 255), 6, r=44)   # his own air balance above the head
+tg.text(560, bt, "3 ₸", 62, fill=(255, 255, 255, 255), path=FB)
+tg.poly([(545, bt + 42), (575, bt + 42), (560, bt + 62)], (215, 30, 45, 255), 4)
+for x, y, s_, txt in [(900, 330, 50, "−30 ₸"), (180, 560, 42, "−10 ₸"), (960, 560, 38, "−5 ₸")]:
     w = tg.tw(txt, s_, FB) + 40
     tg.rect(x - w / 2, y - s_ * 0.75, x + w / 2, y + s_ * 0.75, (215, 30, 45, 255), 5, r=s_ * 0.75)
     tg.text(x, y, txt, s_, fill=(255, 255, 255, 255), path=FB)
