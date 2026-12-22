@@ -49,11 +49,11 @@ def draw_bubbles(c):
         bw = min(mw + 60, c.tw(txt, size) + 90)
         lines = c.wrap(txt, size, mw)
         bh = len(lines) * size * 1.25 + 60
-        by = top - 40 - bh / 2
+        by = top - 40 - 85 - bh / 2   # the balance tag sits between the head and the cloud
         bx = x
         if by - bh / 2 < 40:   # no room above the head: put the cloud beside it
             by = max(40 + bh / 2, top + bh / 2)
-            bx = x + (bw / 2 + 140) * (1 if x < 960 else -1)
+            bx = x + (bw / 2 + 175) * (1 if x < 960 else -1)
         bx = clamp(bx, bw / 2 + 30, 1890 - bw / 2)
         if VWIN is not None:
             if by - bh / 2 < 40:

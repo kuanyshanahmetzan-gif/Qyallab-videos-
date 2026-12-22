@@ -933,7 +933,7 @@ def s5_bai(c, t, s):
     s5_taste(c, t, s)
     notes = [("Бурабай", "Бурабай"), ("Жаңбыр", "Жаңбырдан"), ("Қарағай +", "Қарағайы")]
     for k, (a, w) in enumerate(notes):
-        label(c, 760, 300 + k * 90, a, 40, bg=(40, 90, 70), sc=pop(t, at(s, WF(5, 3, w))))
+        label(c, 1030, 560 + k * 80, a, 40, bg=(40, 90, 70), sc=pop(t, at(s, WF(5, 3, w))))
 sh(5, 3, s5_bai, cam=push(1.12, 1.22, 520, 440))
 def s5_sneeze(c, t, s):
     s5_vip(c, t, s, sneeze=True)

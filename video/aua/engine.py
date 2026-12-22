@@ -158,8 +158,14 @@ def _bal(role, k, T):
 def _tag(c, x, top, s, T, v, fill, dv=0, du=0.0, side=False, low=False):
     size = 44 * max(0.55, min(1.1, s * 1.2))
     txt = f"{fmt(v)} ₸"; w = c.tw(txt, size, FB) + size * 1.3; hh = size * 1.55
-    if side:
-        cx, cy = x + (1 if x < 1500 else -1) * (210 * s + w / 2), top + 150 * s
+    if side:   # beside the head, on the side away from the nearest other character
+        import world as _w
+        others = [hx for hx, _, _, _ in _w.HEADS if abs(hx - x) > 1]
+        near = min(others, key=lambda o: abs(o - x)) if others else (0 if x > 960 else 1920)
+        d = 1 if near < x else -1
+        lo_, hi_ = _w.VWIN if _w.VWIN else (0, 1920)
+        if not (lo_ + 20 < x + d * (150 * s + w) < hi_ - 20): d = -d
+        cx, cy = x + d * (150 * s + w / 2), top + 120 * s
     else:
         cx, cy = x, max(40 + hh / 2, top - 30 * s - hh / 2)
     import world as _w
@@ -182,7 +188,7 @@ def draw_tags(c, T):
         k = seen.get(r, 0); seen[r] = k + 1
         if world.VWIN and not (world.VWIN[0] - 20 < x < world.VWIN[1] + 20): continue   # not in the 9:16 window
         if world.VWIN and s < 0.5: continue   # tiny background crowd in 9:16: too cluttered
-        side = any(abs(b[0] - x) < 1 for b in world.BUBBLES)   # a speech cloud is above the head: put the tag beside it
+        side = False   # the cloud is lifted above the tag instead
         if any(abs(fx - x) < 40 for fx in world.FROZEN):       # frozen = the balance ran out
             _tag(c, x, top, s, T, 0, (200, 40, 40), side=side); continue
         if r in hudby:
