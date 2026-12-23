@@ -1,9 +1,10 @@
-"""YouTube thumbnail «СЕН КІМСІҢ?!»: Айбек crying in the cold dark outside, his mother behind the warm window does not know him."""
+"""YouTube thumbnail «БӘРІ МЕНІ ҰМЫТТЫ!»: Айбек crying, while his mother, father and best friend ask «СЕН КІМСІҢ?»."""
 import sys, os, math
 os.environ.setdefault('QLAB_SS', '2.0')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image, ImageDraw, ImageFilter, ImageChops, ImageEnhance
 from kit import *   # noqa
+from story import ake
 import qlab as Q
 OUTD = '/home/user/Qyallab-videos-/out/'
 W_, H_ = 1920, 1080
@@ -51,39 +52,36 @@ def drop(img, lay, dx=18, dy=22, blur=18, op=130):
     return Image.alpha_composite(img, s)
 
 
-# ---------- 1. night wall, snow-cold blue, and the glowing window ----------
-bg = grad(PX, (14, 18, 58), (44, 44, 104))
-br = layer()
-for j in range(19):
-    for i in range(13): br.rect(i * 170 - (j % 2) * 85, j * 60, i * 170 - (j % 2) * 85 + 164, j * 60 + 54, (58, 54, 112, 90), 0, r=5)
-b = br.img.filter(ImageFilter.GaussianBlur(3 * K)); bg.paste(b, (0, 0), b)
-WX0, WY0, WX1, WY1 = 900, 285, 1850, 1030
-gl = Image.new('L', PX, 0); ImageDraw.Draw(gl).rectangle([int(v * K) for v in (WX0 - 60, WY0 - 60, WX1 + 60, WY1 + 60)], fill=235)
-bg = Image.composite(Image.new('RGB', PX, (255, 185, 80)), bg, gl.filter(ImageFilter.GaussianBlur(75 * K)))
-img = bg.convert('RGBA')
-room = layer(); room.rect(WX0, WY0, WX1, WY1, (255, 226, 150, 255), 0)
-room.rect(WX0 + 60, 380, WX0 + 260, 520, (150, 100, 60, 255), 6, r=6); room.rect(WX0 + 78, 398, WX0 + 242, 502, (190, 225, 240, 255), 3)
-for k in range(24): room.poly([(WX0 + k * 40, 640), (WX0 + 20 + k * 40, 622), (WX0 + 40 + k * 40, 640), (WX0 + 20 + k * 40, 658)], (220, 90, 50, 255), 0)
-img = Image.alpha_composite(img, room.img.filter(ImageFilter.GaussianBlur(3 * K)))
-fam = layer(); mama(fam, 1500, 1590, 1.36, 0, face="think", arms="shrug", look=(-1, 0))
-clip = Image.new('L', PX, 0); ImageDraw.Draw(clip).rectangle([int(v * K) for v in (WX0, WY0, WX1, WY1)], fill=255)
-f = shade(fam.img, rim=(255, 240, 190), amt=0.14); f.putalpha(ImageChops.multiply(f.split()[3], clip)); img = Image.alpha_composite(img, f)
-fr = layer()
-for r_ in ((WX0 - 34, WY0 - 34, WX1 + 34, WY0), (WX0 - 34, WY0, WX0, WY1), (WX1, WY0, WX1 + 34, WY1), (WX0 - 34, WY1, WX1 + 34, WY1 + 50)): fr.rect(*r_, (245, 245, 250, 255), 6)
-fr.rect(1148, WY0, 1172, WY1, (245, 245, 250, 255), 5)
-img = drop(img, fr.img, 0, 10, 14, 140); img = Image.alpha_composite(img, fr.img)
-gs = layer(); gs.poly([(WX0 + 60, WY1), (WX0 + 130, WY1), (WX0 + 250, WY0), (WX0 + 190, WY0)], (255, 255, 255, 70)); img = Image.alpha_composite(img, gs.img)
+# ---------- 1. background: cold lonely blue on his side, warm glow on the side of "everyone" ----------
+bg = grad(PX, (22, 26, 84), (52, 60, 140))
+gl = Image.new('L', PX, 0); ImageDraw.Draw(gl).ellipse([int(v * K) for v in (820, 180, 2250, 1350)], fill=255)
+bg = Image.composite(grad(PX, (255, 120, 60), (255, 185, 70)), bg, gl.filter(ImageFilter.GaussianBlur(110 * K)))
+ry = layer()
+for k in range(18):
+    a0 = k * math.pi / 9; ry.poly([(900, 640), (900 + 2200 * math.cos(a0), 640 + 2200 * math.sin(a0)), (900 + 2200 * math.cos(a0 + 0.17), 640 + 2200 * math.sin(a0 + 0.17))], (255, 255, 255, 20))
+img = Image.alpha_composite(bg.convert('RGBA'), ry.img)
 
-# ---------- 2. Айбек outside, crying, lit by the window from the right ----------
-ai = layer(); ai.aibek(450, 1580, 1.5, 0.0, face="cry", arms="down")
-al = ai.img.transpose(Image.FLIP_LEFT_RIGHT); al = shade(al, rim=(150, 180, 255), amt=0.2).transpose(Image.FLIP_LEFT_RIGHT)
-img = drop(img, ai.img, -16, 16, 22, 160); img = Image.alpha_composite(img, al)
+# ---------- 2. his mother, father and best friend: nobody knows him ----------
+P = [(1130, ake, 1.13, (1420, 1470), "ӘКЕМ", (50, 90, 170)), (0, dauren, 1.08, (1700, 1475), "ДОСЫМ", (205, 95, 15)), (0, mama, 1.22, (1125, 1548), "АНАМ", (120, 45, 150))]
+for _, fn, s_, (x, y), name, col in P:
+    l = layer(); fn(l, W_ - x, y, s_, 0, face="think", arms="down"); l.img = l.img.transpose(Image.FLIP_LEFT_RIGHT); img = drop(img, l.img, 14, 14, 18, 130); img = Image.alpha_composite(img, shade(l.img, amt=0.14))
+tg = layer()
+for _, fn, s_, (x, y), name, col in P:
+    w = tg.tw(name, 52, FB) / 2 + 22; tg.rect(x - w, 884, x + w, 966, (255, 255, 255, 255), 7, r=22); tg.text(x, 925, name, 52, fill=col + (255,), path=FB)
+img = drop(img, tg.img, 6, 8, 8, 140); img = Image.alpha_composite(img, tg.img)
 
-# ---------- 3. counter tag and title ----------
-tg = layer(); tg.rect(60, 925, 850, 1045, (215, 30, 45, 255), 8, r=60); tg.text(455, 985, "Сені білетін адам: 0", 62, fill=(255, 255, 255, 255), path=FB)
-img = drop(img, tg.img, 8, 10, 8, 150); img = Image.alpha_composite(img, tg.img)
+# ---------- 3. Айбек, big, crying, alone ----------
+ai = layer(); ai.aibek(430, 1640, 1.62, 0.0, face="cry", arms="shrug")
+img = drop(img, ai.img, 18, 16, 24, 170); img = Image.alpha_composite(img, shade(ai.img, rim=(190, 210, 255), amt=0.18))
+
+# ---------- 4. what they all ask him ----------
+bb = layer(); bx0, by0, bx1, by1 = 860, 262, 1850, 462
+bb.poly([(1060, 440), (1180, 440), (1115, 535)], (255, 255, 255, 255), 9); bb.rect(bx0, by0, bx1, by1, (255, 255, 255, 255), 9, r=90); bb.poly([(1070, 430), (1171, 430), (1165, 455), (1078, 455)], (255, 255, 255, 255), 0)
+bb.text(1355, 360, "СЕН КІМСІҢ?", 122, fill=(215, 25, 45, 255), path=FB)
+img = drop(img, bb.img, 8, 12, 12, 150); img = Image.alpha_composite(img, bb.img)
+
 # ---------- 5. 3D title ----------
-TT, TS, TX, TY = "СЕН КІМСІҢ?!", 190, 960, 130
+TT, TS, TX, TY = "БӘРІ МЕНІ ҰМЫТТЫ!", 150, 960, 122
 ext = layer()
 for k in range(14, 0, -1):   # extrusion
     ext.text(TX + k * 1.2, TY + k * 1.6, TT, TS, fill=(120 - k * 4, 20, 30, 255), stroke=24, sfill=(60, 10, 20, 255), path=FB)
