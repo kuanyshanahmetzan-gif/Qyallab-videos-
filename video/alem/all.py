@@ -6,7 +6,7 @@ from engine import Shot, push
 def split(shots, maxd=4.8, piece=3.4):
     out = []
     for s in shots:
-        if s.dur <= maxd:
+        if s.dur <= maxd or getattr(s.fn, 'flat', False):
             out.append(s); continue
         n = max(2, round(s.dur / piece)); d = s.dur / n
         for k in range(n):

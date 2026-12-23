@@ -43,9 +43,11 @@ class Shot:
         import world
         world.HEADS.clear(); world.FROZEN.clear(); world.OVR.clear()
         self.fn(c, t, self)
-        self._tagged = draw_tags(c, T)
+        z, cx, cy = self.cam(t, self) if self.cam else (1.0, 960, 540); z = max(z, 1.0)
+        vx, vy = clamp(cx - W / z / 2, 0, W - W / z), clamp(cy - H / z / 2, 0, H - H / z)
+        world.VIEW[:] = [vx, vy, vx + W / z, vy + H / z]
+        world.BUSY[:] = [(0, 0, 210, 90), (0, 925, 1920, 1080)] + ([(1370, 0, 1920, 150)] if any(a <= T < b for a, b in COUNT_ON) else []) + ([(760, 0, 1160, 85)] if any(a <= T < b for a, b, _ in TIMERS) else [])
         world.draw_bubbles(c)
-        z, cx, cy = self.cam(t, self) if self.cam else (1.0, 960, 540)
         return cam_final(c, z, cx, cy)
     @property
     def dur(self): return self.end - self.start
@@ -139,82 +141,39 @@ def timer(im, T):
         if a <= T < b:
             pill(im, s, 960, 51, fill=(200, 40, 40), size=30, anchor='mm')
 
-HUDS = []   # dict(name, pts=[(t, value)], on=[(a, b)], y, fill): live air-balance pills, top-right
+# --- «who knows you» counter + 12 height marks (one disappears every hour) ------------------------------
+COUNT = []   # (t, value) steps; the number rolls to the new value
+COUNT_ON = []   # (start, end) when the counter is visible
+MARKS = []   # (t, marks left)
+MARKS_ON = []
+DOG = [1e9]  # moment the dog starts to count
 def fmt(v):
     return f"{int(round(v)):,}".replace(',', ' ')
-def hud_val(h, T):
-    pts = h['pts']; j = max([k for k, (t, _) in enumerate(pts) if t <= T] or [0])
-    v1 = pts[j][1]; v0 = pts[j - 1][1] if j > 0 else v1; k = clamp((T - pts[j][0]) / 0.5) if T >= pts[j][0] else 1.0
-    return v0 + (v1 - v0) * ease(k), v0, v1, pts[j][0], j
-# air balance of every other character (₸)
-BAL = {"mama": 860, "aje": 640, "dauren": 1240, "erlan": 310, "ata": 520, "agai": 600, "teacher": 730, "adman": 5400,
-       "seller": 910, "bai": 999000, "bai2": 750000, "expert": 2600, "phone": 1500}
-def _bal(role, k, T):
-    if role in BAL: base = BAL[role]
-    else:
-        import zlib
-        base = 150 + (zlib.crc32(f"{role}{k}".encode()) % 140) * 10   # 150 … 1540, fixed per extra
-    return base
-def _tag(c, x, top, s, T, v, fill, dv=0, du=0.0, side=False, low=False):
-    size = 44 * max(0.55, min(1.1, s * 1.2))
-    txt = f"{fmt(v)} ₸"; w = c.tw(txt, size, FB) + size * 1.3; hh = size * 1.55
-    if side:   # beside the head, on the side away from the nearest other character
-        import world as _w
-        others = [hx for hx, _, _, _ in _w.HEADS if abs(hx - x) > 1]
-        near = min(others, key=lambda o: abs(o - x)) if others else (0 if x > 960 else 1920)
-        d = 1 if near < x else -1
-        lo_, hi_ = _w.VWIN if _w.VWIN else (0, 1920)
-        if not (lo_ + 20 < x + d * (150 * s + w) < hi_ - 20): d = -d
-        cx, cy = x + d * (150 * s + w / 2), top + 120 * s
-    else:
-        cx, cy = x, max(40 + hh / 2, top - 30 * s - hh / 2)
-    import world as _w
-    lo, hi = _w.VWIN if _w.VWIN else (0, 1920)
-    cx = clamp(cx, lo + w / 2 + 20, hi - w / 2 - 20)
-    if low and int(T * 3) % 2 == 0: fill = (200, 40, 40)
-    c.rect(cx - w / 2, cy - hh / 2, cx + w / 2, cy + hh / 2, fill, 4 * max(0.6, min(1, s * 1.2)), r=hh / 2)
-    c.text(cx, cy, txt, size, fill=(255, 255, 255), path=FB)
-    if not side: c.poly([(cx - 10 * size / 44, cy + hh / 2 - 2), (cx + 10 * size / 44, cy + hh / 2 - 2), (cx, cy + hh / 2 + 12 * size / 44)], fill, 3)
-    if dv and 0 <= du < 1.3:
-        u = du / 1.3
-        c.text(cx + w / 2 + 20 + c.tw(fmt(abs(dv)), size * 1.2, FB) / 2 + 10, cy - 30 * u, ('+' if dv > 0 else '−') + fmt(abs(dv)), size * 1.2,
-               fill=(90, 230, 120) if dv > 0 else (255, 80, 80), stroke=5, path=FB)
-def draw_tags(c, T):
-    """an air-balance tag right above the head of EVERY character in the frame (world coordinates, before the camera)."""
-    import world
-    hudby = {h.get('role'): h for h in HUDS if h.get('role')}
-    done, seen = set(), {}
-    for x, top, s, r in world.HEADS:
-        k = seen.get(r, 0); seen[r] = k + 1
-        if world.VWIN and not (world.VWIN[0] - 20 < x < world.VWIN[1] + 20): continue   # not in the 9:16 window
-        if world.VWIN and s < 0.5: continue   # tiny background crowd in 9:16: too cluttered
-        side = False   # the cloud is lifted above the tag instead
-        if any(abs(fx - x) < 40 for fx in world.FROZEN):       # frozen = the balance ran out
-            _tag(c, x, top, s, T, 0, (200, 40, 40), side=side); continue
-        if r in hudby:
-            h = hudby[r]; v, v0, v1, tj, j = hud_val(h, T)
-            _tag(c, x, top, s, T, v, h.get('fill', (30, 120, 70)), dv=(v1 - v0) if j > 0 else 0, du=T - tj, side=side, low=v1 <= 50)
-            done.add(r)
-        elif r in world.OVR:
-            _tag(c, x, top, s, T, world.OVR[r], (30, 120, 70), side=side, low=world.OVR[r] <= 50)
-        else:
-            _tag(c, x, top, s, T, _bal(r, k, T), (60, 110, 150), side=side)
-    return done
-def hud(im, T, skip=()):
-    d = ImageDraw.Draw(im); row = 0
-    for h in HUDS:
-        if not any(a <= T < b for a, b in h['on']) or h.get('role') in skip: continue
-        v, v0, v1, tj, j = hud_val(h, T); pts = h['pts']
-        y = 51 + row * 78; row += 1
-        low = v1 <= 50
-        fill = (200, 40, 40) if low and int(T * 3) % 2 == 0 else h.get('fill', (30, 120, 70))
-        pill(im, f"{h['name']}  {fmt(v)} ₸", 1884, y, fill=fill, size=32, anchor='rm')
-        if j > 0 and 0 <= T - pts[j][0] < 1.3 and v1 != v0:
-            u = (T - pts[j][0]) / 1.3; dv = v1 - v0
-            txt = ('+' if dv > 0 else '−') + fmt(abs(dv))
-            col = (90, 230, 120) if dv > 0 else (255, 80, 80)
-            f = f1(46, 900)
-            d.text((1840, y + 70 - 40 * u), txt, font=f, fill=col, anchor='rm', stroke_width=6, stroke_fill=(20, 20, 20))
+def step(pts, T, d=0.5):
+    """rolling value, last change moment"""
+    v = v0 = pts[0][1]; t0 = -9.0
+    for t, x in pts:
+        if t <= T: v0, v, t0 = v, x, t
+    k = ease(clamp((T - t0) / d))
+    return v0 + (v - v0) * k, v0, v, t0
+def hud(im, T):
+    d = ImageDraw.Draw(im); y = 54
+    if any(a <= T < b for a, b in COUNT_ON):
+        v, v0, v1, t0 = step(COUNT, T)
+        u = clamp((T - t0) / 0.45); size = 36 + int(12 * math.sin(math.pi * u)) if 0 < u < 1 else 36
+        fill = (30, 130, 75) if v1 > 0 else (200, 40, 40)
+        pill(im, f"Сені білетін адам: {fmt(v)}", 1884, y, fill=fill, size=size, anchor='rm'); y += 66
+        if T >= DOG[0]:
+            pill(im, "Ит: 1", 1884, y, fill=(30, 130, 75), size=30, anchor='rm')
+    if any(a <= T < b for a, b in MARKS_ON):
+        v, v0, v1, t0 = step(MARKS, T, 0.01); u = T - t0
+        x1 = 1884 if T < DOG[0] else 1740; w = 12 * 24 + 26; x0 = x1 - w
+        d.rounded_rectangle((x0, y - 25, x1, y + 25), 14, fill=(196, 140, 92), outline=(43, 43, 43), width=4)
+        for k in range(12):
+            x = x0 + 25 + k * 24
+            if k < v1: d.line((x, y - 14, x, y + 14), fill=(40, 30, 25), width=7)
+            elif k < v0 and u < 1.2 and int(u * 8) % 2 == 0: d.line((x, y - 14, x, y + 14), fill=(230, 40, 40), width=9)
+            else: d.line((x, y - 3, x, y + 3), fill=(165, 115, 75), width=5)
 
 
 # --- transitions --------------------------------------------------------------
@@ -225,7 +184,6 @@ def frame(shots, T):
         if s.start <= T: i = k
     s = shots[i]
     im = s.render(T)
-    tagged = getattr(s, '_tagged', set())
     tt = T - s.start
     if i > 0 and s.trans != 'cut' and tt < s.tdur:
         p = shots[i - 1]
@@ -254,7 +212,7 @@ def frame(shots, T):
                 im = Image.blend(Image.new('RGB', im.size), im, (tt - s.tdur / 2) / (s.tdur / 2))
     logo(im)
     timer(im, T)
-    hud(im, T, tagged)
+    hud(im, T)
     if s.subs:
         subtitle(im, T)
     return im

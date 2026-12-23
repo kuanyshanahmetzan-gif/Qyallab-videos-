@@ -38,30 +38,36 @@ HEADS = []          # (x, head_top_y, scale, role): where the balance tags go
 FRAME_CHARS = []    # (x, feet_y, scale, role) of every character drawn this frame (used by vertical reframing)
 DRAWN_BUBBLES = []  # (head_x, bubble_x, bubble_w) of clouds drawn this frame
 VWIN = None         # (x0, x1) visible world window when rendering 9:16 parts; clouds are kept inside it
+VIEW = [0, 0, 1920, 1080]   # world window seen by the camera this frame (set by the engine)
+BUSY = []                   # screen rectangles taken by overlays (logo, clock, counter, subtitles)
+def _ov(a, b): return max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]))
 def draw_bubbles(c):
+    """speech clouds: above the head or beside it, wherever they cover no face, no overlay and stay in view."""
     DRAWN_BUBBLES.clear()
-    T = Q.STATE["T"]
+    T = Q.STATE["T"]; vx0, vy0, vx1, vy1 = VIEW
+    if VWIN is not None: vx0, vx1 = max(vx0, VWIN[0]), min(vx1, VWIN[1])
+    z = (VIEW[2] - VIEW[0]) / 1920
+    busy = [(VIEW[0] + r[0] * z, VIEW[1] + r[1] * z, VIEW[0] + r[2] * z, VIEW[1] + r[3] * z) for r in BUSY]
+    heads = [(hx - 135 * s, top - 5, hx + 135 * s, top + 285 * s) for hx, top, s, _ in HEADS]
     for x, top, txt, t0 in BUBBLES:
         k = pop(T, t0 + 0.15, 0.3)
         if k <= 0: continue
-        size = 34
-        mw = 500 if VWIN is None else min(500, (VWIN[1] - VWIN[0]) - 150)
-        bw = min(mw + 60, c.tw(txt, size) + 90)
-        lines = c.wrap(txt, size, mw)
-        bh = len(lines) * size * 1.25 + 60
-        by = top - 40 - 85 - bh / 2   # the balance tag sits between the head and the cloud
-        bx = x
-        if by - bh / 2 < 40:   # no room above the head: put the cloud beside it
-            by = max(40 + bh / 2, top + bh / 2)
-            bx = x + (bw / 2 + 175) * (1 if x < 960 else -1)
-        bx = clamp(bx, bw / 2 + 30, 1890 - bw / 2)
-        if VWIN is not None:
-            if by - bh / 2 < 40:
-                by = 40 + bh / 2
-            hw = bw * 0.45 + bh * 0.38 + 12   # real half-width of the cloud outline
-            bx = clamp(x, VWIN[0] + hw, VWIN[1] - hw)
+        size = 34; mw = min(500, (vx1 - vx0) - 150)
+        hs = next((s for hx, tp, s, _ in HEADS if abs(hx - x) < 2 and abs(tp - top) < 2), 1.0)
+        best = None
+        for m in (mw, 330):
+            lines = c.wrap(txt, size, m); bw = max(c.tw(l, size) for l in lines) + 90; bh = len(lines) * size * 1.25 + 60
+            hw, hh = bw * 0.45 + bh * 0.38 + 8, bh * 0.8 + 8; side = hw + 150 * hs
+            for n, (px, py) in enumerate(((x, top - 50 - hh), (x - side * 0.7, top - 40 - hh), (x + side * 0.7, top - 40 - hh), (x - side, top + 60 * hs), (x + side, top + 60 * hs),
+                                          (x - side, top + 330 * hs), (x + side, top + 330 * hs))):
+                qx = clamp(px, vx0 + hw + 10, max(vx0 + hw + 10, vx1 - hw - 10)); qy = clamp(py, vy0 + hh + 10, vy1 - hh - 10); r = (qx - hw, qy - hh, qx + hw, qy + hh)
+                cost = sum(_ov(r, h) for h in heads) * 3 + sum(_ov(r, q) for q in busy) * 3 + n * 400 + (900 if m == 330 else 0) + math.hypot(qx - x, qy - top) * 4
+                if best is None or cost < best[0]: best = (cost, qx, qy, m, bw, bh)
+        _, bx, by, m, bw, bh = best
         DRAWN_BUBBLES.append((x, bx, bw))
-        thought(c, bx, by, txt, size, maxw=mw + 20, sc=k, tail=((1 if x < bx else -1) * 0.0, 1))
+        above = by < top - 20
+        tl = (clamp((x - bx) / (bw * 0.35 + 30), -1, 1), 1) if above else ((1 if x > bx else -1) * (bw * 0.45 + bh * 0.38 + 16) / (bw * 0.35), 0.35)
+        thought(c, bx, by, txt, size, maxw=m + 20, sc=k, tail=tl)
     BUBBLES.clear()
 
 def _g(role, arms):
