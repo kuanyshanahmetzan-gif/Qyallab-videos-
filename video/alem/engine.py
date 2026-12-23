@@ -154,7 +154,7 @@ def step(pts, T, d=0.5):
     v = v0 = pts[0][1]; t0 = -9.0
     for t, x in pts:
         if t <= T: v0, v, t0 = v, x, t
-    k = ease(clamp((T - t0) / d))
+    k = ease(clamp((T - t0) / d)) if abs(v - v0) > 1.5 else 1.0   # 0 -> 1 at once
     return v0 + (v - v0) * k, v0, v, t0
 def hud(im, T):
     d = ImageDraw.Draw(im); y = 54
