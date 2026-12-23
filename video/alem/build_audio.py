@@ -4,7 +4,7 @@ D = os.path.dirname(os.path.abspath(__file__)) + '/'
 A = '/home/user/Qyallab-videos-/public/audio/alem/'
 OUT = '/home/user/Qyallab-videos-/out/'
 SR = 44100; GAP = 0.7
-V = {'mama': (4, 1.0), 'aisha': (5, 1.04), 'ake': (-3, 0.97), 'dauren': (3, 1.05), 'erlan': (-1.5, 0.98),
+V = {'mama': (3, 1.0), 'aisha': (7, 1.04), 'ake': (-3, 0.97), 'dauren': (3, 1.05), 'erlan': (-1.5, 0.98),
      'saule': (4.5, 1.0), 'seller': (3, 1.02), 'tv': (-1, 1.05), 'guard': (-4.5, 0.96)}
 L = json.load(open(D + 'lines.json'))
 W = {str(i): json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'words', f'{i}.json')))['words'] for i in range(8)}
@@ -18,6 +18,14 @@ def ff(x, af):
 def shift(x, st, t):
     p = 2 ** (st / 12)
     return ff(x, f'asetrate={int(SR * p)},aresample={SR},atempo={t / p:.5f}')
+# mother: a thinner (higher) voice; pitch goes up on top of shift() but formants stay, so it does not sound like a cartoon
+THIN = {'mama': 5.5}; THIN_SHOUT = 3.5
+def thin(x, st):
+    y = ff(x, f'rubberband=pitch={2 ** (st / 12):.5f}:formant=preserved:pitchq=quality')
+    y = np.pad(y, (0, max(0, len(x) - len(y))))[:len(x)]
+    return y * (np.sqrt(np.mean(x ** 2)) / (np.sqrt(np.mean(y ** 2)) + 1e-9))   # keep the loudness
+# the mother's shouts, re-recorded short («Айбекжан!» without a stretched vowel): line -> word times in mama_shout.mp3
+SHOUT = {(1, 2): [(0.0, 0.88), (1.04, 1.573), (1.6, 2.36)], (7, 4): [(0.0, 0.88), (1.04, 1.573), (1.6, 2.36)], (6, 15): [(2.64, 3.44), (3.6, 4.56)]}
 def pauses(f, db=-38, d=0.18):
     e = subprocess.run(['ffmpeg', '-i', f, '-af', f'silencedetect=n={db}dB:d={d}', '-f', 'null', '-'], capture_output=True, text=True).stderr
     st = [float(x) for x in re.findall(r'silence_start: ([\d.]+)', e)]
@@ -65,6 +73,7 @@ EXTRA = {(0, 5): 0.5, (1, 8): 3.2, (3, 16): 0.4, (4, 14): 0.3, (5, 1): 0.3, (6, 
 # speech clouds only at the key moments (not on every line)
 BUB = {(0, 1), (0, 5), (1, 2), (1, 4), (1, 6), (2, 4), (2, 9), (3, 2), (3, 5), (3, 9), (3, 11), (3, 18), (4, 4), (4, 8), (4, 12), (4, 17),
        (5, 3), (6, 3), (6, 5), (6, 13), (6, 15), (6, 19), (7, 4), (7, 6), (7, 8), (7, 11)}
+shout = load(A + 'mama_shout.mp3')
 tl = []; scenes = []; off = 0.0; allx = []
 for i in range(8):
     f = A + f'{i}.mp3'; x = load(f); T = len(x) / SR
@@ -78,9 +87,13 @@ for i in range(8):
     for k, l in enumerate(ls):
         a, b = int(cuts[k] * SR), int(cuts[k + 1] * SR); seg = x[a:b].copy()
         lead = sp[k][0] - cuts[k]; tail = cuts[k + 1] - sp[k][1]
-        who = l['who']
+        who = l['who']; sw = SHOUT.get((i, l['idx']))
+        if sw:
+            a_ = 0.0 if sw[0][0] == 0 else 2.5; b_ = 2.5 if a_ == 0 else len(shout) / SR
+            seg = shout[int(a_ * SR):int(b_ * SR)].copy(); lead = sw[0][0] - a_; tail = b_ - sw[-1][1]
         if who in V:
             st, tp = V[who]; seg = shift(seg, st, tp); r = (1 / tp)
+            if who in THIN: seg = thin(seg, THIN_SHOUT if sw else THIN[who]) * (1.0 if sw else 1.6)   # her quiet lines +4 dB
             if who == 'tv': seg = ff(seg, 'highpass=f=250,lowpass=f=5000')
             lead *= r; tail *= r
         elif who == 'both':   # Aibek's own voice + the dad's, together
@@ -111,6 +124,7 @@ for i in range(8):
         r_ = (1 / V[who][1]) if who in V else 1.0
         lw = WL[i][k]
         wtimes = [[round(off + t0 + (a_ - cuts[k]) * r_, 3), round(off + t0 + (b_ - cuts[k]) * r_, 3)] for a_, b_ in lw]
+        if sw: wtimes = [[round(off + t0 + p - a_, 3), round(off + t0 + q - a_, 3)] for p, q in sw]
         if wt_override is not None:
             wtimes = [[round(off + t0 + a_, 3), round(off + t0 + b_, 3)] for a_, b_ in wt_override]
         tl.append(dict(scene=i, idx=l['idx'], who=who, role=l['role'], text=txt,
