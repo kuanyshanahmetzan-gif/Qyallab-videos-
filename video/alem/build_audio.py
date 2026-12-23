@@ -4,7 +4,7 @@ D = os.path.dirname(os.path.abspath(__file__)) + '/'
 A = '/home/user/Qyallab-videos-/public/audio/alem/'
 OUT = '/home/user/Qyallab-videos-/out/'
 SR = 44100; GAP = 0.7
-V = {'mama': (3, 1.0), 'aisha': (7, 1.04), 'ake': (-3, 0.97), 'dauren': (3, 1.05), 'erlan': (-1.5, 0.98),
+V = {'aisha': (5, 1.04), 'ake': (-3, 0.97), 'dauren': (3, 1.05), 'erlan': (-1.5, 0.98),
      'saule': (4.5, 1.0), 'seller': (3, 1.02), 'tv': (-1, 1.05), 'guard': (-4.5, 0.96)}
 L = json.load(open(D + 'lines.json'))
 W = {str(i): json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'words', f'{i}.json')))['words'] for i in range(8)}
@@ -18,14 +18,16 @@ def ff(x, af):
 def shift(x, st, t):
     p = 2 ** (st / 12)
     return ff(x, f'asetrate={int(SR * p)},aresample={SR},atempo={t / p:.5f}')
-# mother: a thinner (higher) voice; pitch goes up on top of shift() but formants stay, so it does not sound like a cartoon
-THIN = {'mama': 5.5}; THIN_SHOUT = 3.5
-def thin(x, st):
-    y = ff(x, f'rubberband=pitch={2 ** (st / 12):.5f}:formant=preserved:pitchq=quality')
-    y = np.pad(y, (0, max(0, len(x) - len(y))))[:len(x)]
-    return y * (np.sqrt(np.mean(x ** 2)) / (np.sqrt(np.mean(y ** 2)) + 1e-9))   # keep the loudness
-# the mother's shouts, re-recorded short («Айбекжан!» without a stretched vowel): line -> word times in mama_shout.mp3
-SHOUT = {(1, 2): [(0.0, 0.88), (1.04, 1.573), (1.6, 2.36)], (7, 4): [(0.0, 0.88), (1.04, 1.573), (1.6, 2.36)], (6, 15): [(2.64, 3.44), (3.6, 4.56)]}
+# mother: a real Kazakh female voice (ElevenLabs «Aruzhan», eXEr1iiK7vnX4qM1sNwu), used as recorded, no pitch-shifting.
+# line -> (cut start, cut end, word times) in mama.mp3; both «котлет» shouts use the same take
+_K = (0.0, 2.5, [(0.0, 0.72), (0.96, 1.52), (1.56, 2.24)])
+MAMA = {(1, 2): _K, (7, 4): _K, (2, 4): (2.6, 4.8, [(2.8, 3.76), (3.88, 4.0), (4.04, 4.56)]),
+        (6, 5): (4.85, 7.72, [(5.04, 6.0), (6.04, 6.32), (6.36, 6.72), (6.76, 7.68)]),
+        (6, 10): (7.72, 11.78, [(7.76, 8.88), (8.96, 9.2), (9.24, 10.08), (10.12, 10.24), (10.28, 10.72), (10.76, 10.987), (11.013, 11.76)]),
+        (6, 13): (11.78, 14.18, [(11.8, 12.16), (12.2, 13.04), (13.08, 14.16)]),
+        (6, 15): (14.18, 16.04, [(14.2, 15.04), (15.12, 15.84)]), (6, 19): (16.1, 17.4, [(16.24, 16.52), (16.56, 16.8), (16.88, 17.36)])}
+def level(x, db):
+    y = x * (10 ** (db / 20) / (x.std() + 1e-9)); return y * min(1.0, 0.9 / np.abs(y).max())
 def pauses(f, db=-38, d=0.18):
     e = subprocess.run(['ffmpeg', '-i', f, '-af', f'silencedetect=n={db}dB:d={d}', '-f', 'null', '-'], capture_output=True, text=True).stderr
     st = [float(x) for x in re.findall(r'silence_start: ([\d.]+)', e)]
@@ -73,7 +75,7 @@ EXTRA = {(0, 5): 0.5, (1, 8): 3.2, (3, 16): 0.4, (4, 14): 0.3, (5, 1): 0.3, (6, 
 # speech clouds only at the key moments (not on every line)
 BUB = {(0, 1), (0, 5), (1, 2), (1, 4), (1, 6), (2, 4), (2, 9), (3, 2), (3, 5), (3, 9), (3, 11), (3, 18), (4, 4), (4, 8), (4, 12), (4, 17),
        (5, 3), (6, 3), (6, 5), (6, 13), (6, 15), (6, 19), (7, 4), (7, 6), (7, 8), (7, 11)}
-shout = load(A + 'mama_shout.mp3')
+mama = load(A + 'mama.mp3')
 tl = []; scenes = []; off = 0.0; allx = []
 for i in range(8):
     f = A + f'{i}.mp3'; x = load(f); T = len(x) / SR
@@ -87,13 +89,13 @@ for i in range(8):
     for k, l in enumerate(ls):
         a, b = int(cuts[k] * SR), int(cuts[k + 1] * SR); seg = x[a:b].copy()
         lead = sp[k][0] - cuts[k]; tail = cuts[k + 1] - sp[k][1]
-        who = l['who']; sw = SHOUT.get((i, l['idx']))
-        if sw:
-            a_ = 0.0 if sw[0][0] == 0 else 2.5; b_ = 2.5 if a_ == 0 else len(shout) / SR
-            seg = shout[int(a_ * SR):int(b_ * SR)].copy(); lead = sw[0][0] - a_; tail = b_ - sw[-1][1]
+        who = l['who']; sw = None
+        if (i, l['idx']) in MAMA:
+            a_, b_, sw = MAMA[(i, l['idx'])]; b_ = min(b_, len(mama) / SR)
+            seg = level(mama[int(a_ * SR):int(b_ * SR)], -20.0 if l['text'].isupper() or '!' in l['text'] else -24.0)
+            lead = sw[0][0] - a_; tail = b_ - sw[-1][1]
         if who in V:
             st, tp = V[who]; seg = shift(seg, st, tp); r = (1 / tp)
-            if who in THIN: seg = thin(seg, THIN_SHOUT if sw else THIN[who]) * (1.0 if sw else 1.6)   # her quiet lines +4 dB
             if who == 'tv': seg = ff(seg, 'highpass=f=250,lowpass=f=5000')
             lead *= r; tail *= r
         elif who == 'both':   # Aibek's own voice + the dad's, together
