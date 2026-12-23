@@ -71,7 +71,7 @@ for _, fn, s_, (x, y), name, col in P:
 img = drop(img, tg.img, 6, 8, 8, 140); img = Image.alpha_composite(img, tg.img)
 
 # ---------- 3. Айбек, big, crying, alone ----------
-ai = layer(); ai.aibek(430, 1640, 1.62, 0.0, face="cry", arms="shrug")
+ai = layer(); ai.aibek(430, 1640, 1.62, 0.0, face="cry", arms="down")
 img = drop(img, ai.img, 18, 16, 24, 170); img = Image.alpha_composite(img, shade(ai.img, rim=(190, 210, 255), amt=0.18))
 
 # ---------- 4. what they all ask him ----------
