@@ -132,7 +132,15 @@ amb(S(7, 4) - .2, S(7, 5) - .1, radio_, -19); add(W(7, 4, "Екі"), whoosh(.3),
 amb(S(7, 8) - .2, S(7, 9), crowd_, -27); add(S(7, 8), whistle(.6), -15); add(W(7, 8, "Соңғы"), pop(), -12); ticks(W(7, 8, "Соңғы"), W(7, 8, "тебесің"), -14, .5); add(W(7, 8, "тебесің"), thud(95, .3), -2); add(W(7, 8, "Үлкен"), whoosh(1.0), -11); add(W(7, 8, "Қақпашы"), thud(140, .2), -7); add(W(7, 8, "торда"), band(noise(.35), 900, 4000) * np.exp(-tt(.35) / .1), -8); add(W(7, 8, "торда") + .2, whistle(.7), -13)
 add(S(7, 9) - .1, crowd_(W(7, 10, "Кешке") - S(7, 9)), -17); add(S(7, 9), claps(W(7, 10, "Кешке") - S(7, 9), 120), -20); amb(W(7, 10, "Кешке"), S(7, 11), crickets, -28); [add(W(7, 10, "қағады") + k * .22, bell(1500, .12) + 0, -7) for k in range(3)]; add(W(7, 10, "Жираф"), thud(60, .5), -9); add(W(7, 10, "қағаз"), paper(), -13); add(S(7, 11) - .1, thud(75, .4), -10)
 add(S(7, 13) - .2, whoosh(.5), -15); add(W(7, 13, "екеуің"), pop(), -13); add(W(7, 13, "Комментке"), pop(), -13); ding(W(7, 13, "Арнаға"), -14); add(TL['total'] + .25, sparkle(1.0), -10); ding(TL['total'] + .25, -9); ding(TL['total'] + 1.7, -14, 1760)
-mix = voice + sfx; mix = np.tanh(mix * .9 / max(.9, np.abs(mix).max()) * 1.05)
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-af', 'loudnorm=I=-15:TP=-1.5:LRA=11', '-ar', '44100', '-c:a', 'aac', '-b:a', '192k', OUT + 'bai-audio.m4a'], input=mix.astype(np.float32).tobytes(), check=True)
-def sp(a, b): q = slice(int(a * SR), int(b * SR)); return round(20 * np.log10(np.sqrt(np.mean(voice[q] ** 2)) / (np.sqrt(np.mean(sfx[q] ** 2)) + 1e-9)), 1)
-low = sorted((sp(l['start'], l['end']), k) for k, l in LN.items()); print('total', N / SR, 'lowest voice-over-effects dB:', low[:8])
+# music (music.py) and effects step back while somebody speaks, and come forward in the pauses
+r = subprocess.run(['ffmpeg', '-v', 'error', '-i', OUT + 'bai-music.wav', '-af', 'equalizer=f=2200:t=q:w=0.8:g=-4', '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True); q = np.frombuffer(r.stdout, np.float32).reshape(-1, 2); mus = np.zeros((N, 2), np.float32); mus[:min(N, len(q))] = q[:N]
+H = SR // 100; act = np.sqrt(np.convolve(voice ** 2, np.ones(H * 5) / (H * 5), 'same')[::H]) > VR * .06; g = np.zeros(len(act)); y = 0.0; ahead = 12
+for k in range(len(act)): up = act[k:k + ahead].any(); y += (float(up) - y) * (.25 if up else .02); g[k] = y            # 0 = nobody speaks, 1 = speech (fades in 40 ms, out 0.5 s, looks 0.12 s ahead)
+duck = np.interp(np.arange(N), np.arange(len(g)) * H, g); mus *= (VR / .1 * 10 ** ((-10 - 8.5 * duck) / 20))[:, None].astype(np.float32); sfx *= (10 ** (-3.5 * duck / 20)).astype(np.float32)
+pan = np.stack([voice + sfx] * 2, 1) + mus; pan *= .8 / np.abs(pan).max()
+def loud(af, *o): return subprocess.run(['ffmpeg', '-hide_banner', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-af', af, *o], input=pan.astype(np.float32).tobytes(), capture_output=True, check=True).stderr.decode()
+t = loud('loudnorm=print_format=json', '-f', 'null', '-'); I = float(json.loads(t[t.rindex('{'):])['input_i'])      # one fixed gain for the whole video (no pumping), then a peak limiter
+loud(f'volume={-15 - I:.2f}dB,alimiter=limit=0.82:attack=3:release=60:level=disabled', '-ar', '44100', '-c:a', 'aac', '-b:a', '192k', OUT + 'bai-audio.m4a')
+def sp(a, b, x): q = slice(int(a * SR), int(b * SR)); return round(float(20 * np.log10(np.sqrt(np.mean(voice[q] ** 2)) / (np.sqrt(np.mean(x[q] ** 2)) + 1e-9))), 1)
+for n, x in (('effects', sfx), ('music', mus.mean(1)), ('both', sfx + mus.mean(1))): low = sorted((sp(l['start'], l['end'], x), k) for k, l in LN.items()); print(n, 'voice above by dB, lowest:', low[:6], 'median', low[len(low) // 2][0])
+print('total', N / SR, 'gain', round(-15 - I, 1))
