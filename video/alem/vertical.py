@@ -32,6 +32,7 @@ PARTS = {
     1: dict(segs=[(0.0, 8.8), (28.75, 47.12), (50.28, 56.35), (76.04, 96.95)], hook=("БӘРІ МЕНІ", "ұмытып кетсе ше?!"), cta="Жалғасы — 2-бөлімде!"),
     2: dict(segs=[(173.3, 226.2), (231.15, 242.95)], hook=("ДОСЫМ МЕНІ", "11 рет ұмытты!"), cta="Жалғасы — 3-бөлімде!"),
     3: dict(segs=[(402.95, 435.0), (444.9, 485.4), (493.35, 499.35), (502.95, 509.35)], hook=("МАМАМ МЕНІ", "ұмытып қалды..."), cta="Толық видео — YouTube-та!"),
+    4: dict(segs=[(38.2, 50.26), (52.45, 56.35), (89.6, 94.6), (451.85, 454.54), (483.0, 485.0), (498.3, 499.42), (527.5, 528.95), (531.76, 551.8)], hook=("БҮКІЛ АУЛА", "естіп қойды!"), cta="Толық видео — арнада!", out="alem-shorts"),   # YouTube Shorts
 }
 def times(part):
     """long-video time of every frame, and the index of its piece."""
@@ -193,13 +194,14 @@ def render_shot(k, T, tr):
     return wide_frame(c, tr['x'], tr['w'], any(a <= (s.start + s.end) / 2 < b for a, b in RAYS))
 
 
-def subtitle(im, T):
+def subtitle(im, T, seg):
     cur = None
     for l in E.LINES:
         if l['start'] - 0.05 <= T < l['end'] + 0.1:
             cur = l
     if not cur: return
-    words = E.words_of(cur)
+    words = [w for w in E.words_of(cur) if seg[0] - .06 <= (w[1] + w[2]) / 2 <= seg[1]]      # only what is heard in this piece
+    if not words: return
     chunks, ch = [], []
     for w in words:
         if ch and (len(ch) >= 5 or sum(len(x[0]) + 1 for x in ch) + len(w[0]) > 26):
@@ -282,7 +284,7 @@ def frame(part, track, i):
             else:
                 im = Image.blend(Image.new('RGB', im.size), im, (tt - s.tdur / 2) / (s.tdur / 2))
     if s.subs:
-        subtitle(im, T)
+        subtitle(im, T, PARTS[part]['segs'][sg])
     overlays(im, T, part, t)
     return im
 
@@ -313,7 +315,7 @@ def render(part):
     vid = f'{OUT}vt{part}_video.mp4'
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', vid], check=True)
     dur = n / FPS
-    final = f'{OUT}alem-tiktok-{part}.mp4'
+    final = OUT + P.get('out', f'alem-tiktok-{part}') + '.mp4'
     segs = P['segs']   # every piece gets tiny fades, so the joins do not click
     fc = ''.join(f"[1:a]atrim={a:.4f}:{a + round((b - a) * FPS) / FPS:.4f},asetpts=PTS-STARTPTS,afade=t=in:d=0.04,afade=t=out:st={b - a - 0.08:.3f}:d=0.08[s{k}];" for k, (a, b) in enumerate(segs))
     fc += ''.join(f'[s{k}]' for k in range(len(segs))) + f'concat=n={len(segs)}:v=0:a=1,afade=t=out:st={dur - 0.5:.3f}:d=0.5[a]'

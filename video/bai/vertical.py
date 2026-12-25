@@ -33,13 +33,14 @@ PARTS = {
     1: dict(segs=[(0.0, 2.3), B((1, 2), (1, 7)), B((1, 9), (2, 3)), B((2, 10), (2, 11))], hook=("БАЙДЫҢ БАЛАСЫ", "болып оянсаң ше?!"), cta="Жалғасы — 2-бөлімде!"),
     2: dict(segs=[B((3, 1), (3, 5)), B((3, 9), (3, 10)), B((4, 3), (4, 9))], hook=("ШЕГІ ЖОҚ КАРТА", "бәрі сенікі!"), cta="Жалғасы — 3-бөлімде!"),
     3: dict(segs=[B((4, 12)), B((5, 3)), (kit.WF(5, 4, "Дәурен") - .1, kit.bounds(5, 6)[1]), B((5, 10), (6, 11))], hook=("4 САҒАТ ҚАЛДЫ!", "әкемнің уақытын қайтарам"), cta="Толық видео — YouTube-та!"),
+    4: dict(segs=[(4.24, 9.28), (163.93, 169.3), (286.6, 288.39), (290.35, 309.5), (322.32, 338.45)], hook=("ЖИРАФТЫ", "дүкенге қайтарып көр!"), cta="Толық видео — арнада!", out="bai-shorts"),   # YouTube Shorts
 }
 def times(part):
     """long-video time of every frame, and the index of its piece."""
     return [(a + i / FPS, k) for k, (a, b) in enumerate(PARTS[part]['segs']) for i in range(int(round((b - a) * FPS)))]
 # framing chosen by hand, (world x, world width) per scene function; everything else frames the speaker / Айбек with whoever stands near
 FN = dict(s01=(1080, 1250), s12=(930, 1000), s13=(880, 1270), s15=(960, 1150), s16a=(960, 1000), s16b=(960, 900), s19b=(960, 640), s19c=(760, 1200), s19e=(960, 1060), s21a=(960, 1100), s23a=(960, 1200), s23b=(960, 800), s23c=(970, 1000), s210a=(960, 1010), s210b=(880, 1150), s211=(960, 1010),
-          s31a=(1050, 1300), s31b=(960, 1250), s32a=(900, 1200), s32b=(820, 1000), s35=(905, 1230), b1=(1050, 900), b2=(980, 1250), b3=(960, 1000), b4=(1020, 900), s44=(1050, 900), s45a=(800, 900), s45b=(960, 1010), s46=(905, 1150), s47a=(960, 900), s47b=(870, 1200), f=(1000, 1480), s49a=(960, 900), s49b=(760, 1240),
+          s02c=(960, 1500), s59=(1200, 960), s31a=(1050, 1300), s31b=(960, 1250), s32a=(900, 1200), s32b=(820, 1000), s35=(905, 1230), b1=(1050, 900), b2=(980, 1250), b3=(960, 1000), b4=(1020, 900), s44=(1050, 900), s45a=(800, 900), s45b=(960, 1010), s46=(905, 1150), s47a=(960, 900), s47b=(870, 1200), f=(1000, 1480), s49a=(960, 900), s49b=(760, 1240),
           s53a=(960, 1250), s53b=(960, 1480), s53c=(1010, 900), s54=(1560, 640), s56a=(890, 900), s56b=(1000, 1000), s511=(1060, 1150), s512=(800, 1250), s62=(930, 1130), s63a=(960, 950), s63c=(800, 900), s69b=(960, 1420), s611b=(960, 950))
 # the same for shots without a named function: line of the story -> (x, width)
 LN_ = {(3, 3): (950, 1200), (3, 4): (860, 1100), (5, 5): (1560, 640), (5, 10): (1060, 1150), (5, 11): (1060, 1150), (6, 1): (960, 950)}
@@ -49,6 +50,9 @@ def name(s):
     return f.__name__
 def by_hand(s, chars):
     n = name(s)
+    T = Q.STATE.get('T', 0)
+    if 4.2 <= T < 7.22 and CUR[0] == 4 and chars: return chars[0][0] + 130, 1330      # the ride: room for the title above
+    if n == 's54' and T < kit.WF(5, 4, 'Дәурен') - .1: return 760, 950      # the giraffe that will not move, then the window
     if n == 's56c' and chars: return chars[0][0] + 140, 950      # follow the galloping giraffe
     if n in FN: return FN[n]
     if n == '<lambda>':
@@ -216,13 +220,14 @@ def render_shot(k, T, tr):
     return wide_frame(c, tr['x'], tr['w'], any(a <= (s.start + s.end) / 2 < b for a, b in RAYS), name(s) in KEEP and ('paper' if name(s) in ('s19c', 's49a', 's49b') else 'below'))
 
 
-def subtitle(im, T):
+def subtitle(im, T, seg):
     cur = None
     for l in E.LINES:
         if l['start'] - 0.05 <= T < l['end'] + 0.1:
             cur = l
     if not cur: return
-    words = E.words_of(cur)
+    words = [w for w in E.words_of(cur) if seg[0] - .06 <= (w[1] + w[2]) / 2 <= seg[1]]      # only what is heard in this piece
+    if not words: return
     chunks, ch = [], []
     for w in words:
         if ch and (len(ch) >= 5 or sum(len(x[0]) + 1 for x in ch) + len(w[0]) > 26):
@@ -305,7 +310,7 @@ def frame(part, track, i):
             else:
                 im = Image.blend(Image.new('RGB', im.size), im, (tt - s.tdur / 2) / (s.tdur / 2))
     if s.subs:
-        subtitle(im, T)
+        subtitle(im, T, PARTS[part]['segs'][sg])
     overlays(im, T, part, t)
     return im
 
@@ -336,7 +341,7 @@ def render(part):
     vid = f'{OUT}bvt{part}_video.mp4'
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', vid], check=True)
     dur = n / FPS
-    final = f'{OUT}bai-tiktok-{part}.mp4'
+    final = OUT + P.get('out', f'bai-tiktok-{part}') + '.mp4'
     segs = P['segs']   # every piece gets tiny fades, so the joins do not click
     fc = ''.join(f"[1:a]atrim={a:.4f}:{a + round((b - a) * FPS) / FPS:.4f},asetpts=PTS-STARTPTS,afade=t=in:d=0.04,afade=t=out:st={b - a - 0.08:.3f}:d=0.08[s{k}];" for k, (a, b) in enumerate(segs))
     fc += ''.join(f'[s{k}]' for k in range(len(segs))) + f'concat=n={len(segs)}:v=0:a=1,afade=t=out:st={dur - 0.5:.3f}:d=0.5[a]'
