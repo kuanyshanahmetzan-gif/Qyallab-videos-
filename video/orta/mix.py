@@ -9,7 +9,9 @@ sfx = np.zeros(N, np.float32); VR = float(np.sqrt(np.mean(voice[np.abs(voice) > 
 src = open(B + 'mix.py').read(); exec(src[src.index('def add('):src.index('S = lambda')]); exec(src[src.index('def cough()'):src.index('def dz(')])      # effect generators only
 s = lambda i: L[i]['start']; e = lambda i: L[i]['end']
 def w(i, word):      # same split of a line into words as the subtitles
-    ws = L[i]['text'].split(); wt = [len(x) + 2 + (2 if x[-1] in '.,!?:' else 0) for x in ws]; k = next(k for k, x in enumerate(ws) if x.lower().startswith(word.lower())); return s(i) + (e(i) - s(i)) * .97 * sum(wt[:k]) / sum(wt)
+    ws = L[i]['text'].split(); word = word.lower()
+    if L[i].get('words'): return next(t[0] for x, t in zip(ws, L[i]['words']) if x.lower().startswith(word))
+    wt = [len(x) + 2 + (2 if x[-1] in '.,!?:' else 0) for x in ws]; k = next(k for k, x in enumerate(ws) if x.lower().startswith(word.lower())); return s(i) + (e(i) - s(i)) * .97 * sum(wt[:k]) / sum(wt)
 def amb(a, b, fn, db): add(a, fn(b - a), db)
 def ticks(a, b, db=-15, step=1.0): [add(a + k * step, tick(2100 if k % 2 else 1700), db) for k in range(int((b - a) / step) + 1)]
 _add = add
@@ -23,7 +25,7 @@ t = s(12) - .1
 while t < e(13): add(t, heart_(), -18); t += 1.1
 add(w(12, 'Сосын') - .3, click(), -12); amb(s(14) - .1, e(14) + 1.0, scrub, -23); add(s(14) - .1, sparkle(1.3), -14); add(e(14) + .2, claps(.9, 30), -18)
 q = e(14) + 1.1; add(q, fade(birds(4.0)[int(.2 * SR):int(1.2 * SR)] + 1e-4 * noise(1.0), .1, .2), -24); [add(q + .3 + k * .28, thud(170, .16), -3) for k in range(3)]; amb(s(15) - .15, s(16) - .2, crowd_, -18); add(s(15) - .1, claps(1.9, 80), -19)
-add(s(16) - .25, whoosh(.5), -11); add(s(16) + .05, pop(), -12); add(s(16) + .25, pop(420), -12); ding(w(16, 'шексіз'), -13); ding(w(16, 'орташа'), -13, 1560); add(w(16, 'Тіркел') - .05, pop(), -10); ding(w(16, 'Тіркел') + .1, -12, 1760)
+add(s(16) - .25, whoosh(.5), -11); add(s(16) + .05, pop(), -12); add(s(16) + .25, pop(420), -12); ding(w(16, 'шексіз'), -13); ding(w(16, 'орташа'), -13, 1560); add(w(16, 'Комментке') - .05, pop(), -10); ding(w(16, 'Комментке') + .1, -12, 1760)
 # music: cheeky while he refuses, silence for the helper, tender, then a party
 M.CUES.clear(); M.TOTAL = TL['total']; C = M.cue
 M.hit(.02, [(M.HARP, j * .04, 60 + 12 * (j // 5) + (0, 2, 4, 7, 9)[j % 5], .6, 74) for j in range(15)], -3, 1.0, .8); M.boom(w(0, 'Керек'), 36, -3); C(s(1) - .1, s(3) - .2, M.sneak, 104, 0, tail=.4)

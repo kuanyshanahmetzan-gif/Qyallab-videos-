@@ -77,7 +77,7 @@ def queue(c, t, s):
 def sun(d, cx, cy, t, R):
     for j in range(18): a = t * .12 + j * math.pi / 9; d.polygon([(cx, cy), (cx + R * math.cos(a), cy + R * math.sin(a)), (cx + R * math.cos(a + math.pi / 18), cy + R * math.sin(a + math.pi / 18))], fill=(40, 116, 176))
 def choose(c, t, s):
-    c.rect(0, 0, 1920, 1080, (30, 96, 150)); sun(c.d, 960 * Q.SS, 540 * Q.SS, t, 1500 * Q.SS); T1 = w_(16, "шексіз"); T2 = w_(16, "орташа"); hot = 1 if T1 - .1 <= Q.STATE['T'] < T2 - .1 else 2 if T2 - .1 <= Q.STATE['T'] < w_(16, "Тіркел") else 0
+    c.rect(0, 0, 1920, 1080, (30, 96, 150)); sun(c.d, 960 * Q.SS, 540 * Q.SS, t, 1500 * Q.SS); T1 = w_(16, "шексіз"); T2 = w_(16, "орташа"); hot = 1 if T1 - .1 <= Q.STATE['T'] < T2 - .1 else 2 if T2 - .1 <= Q.STATE['T'] < w_(16, "Комментке") else 0
     k1, k2 = pop(t, .25), pop(t, .45)
     if k1 > .05: z = k1 * (1.1 if hot == 1 else 1); c.rect(960 - 380, 130, 960 - 15, 455, (255, 244, 214), 7, r=30); card(c, 768, 285, .5 * z, 4 * math.sin(t * 3)); c.text(768, 170, "1", 70, (214, 50, 50), 0, INK); c.text(768, 418, "ШЕКСІЗ КАРТА", 38, INK)
     if k2 > .05: z = k2 * (1.1 if hot == 2 else 1); c.rect(960 + 15, 130, 960 + 380, 455, (220, 244, 226), 7, r=30); lada(c, 1150, 375, .3 * z, wet=False); c.text(1152, 170, "2", 70, (30, 130, 75), 0, INK); c.text(1152, 418, "ОРТАША ӨМІР", 38, INK)
@@ -142,8 +142,8 @@ def overlay(im, T):
     e = SH_[2].b
     if T < e:      # the viewer's comment; TikTok's own reply sticker can be laid over it
         y = 210 - 260 * ease(clamp((T - e + .3) / .3)); d.rounded_rectangle((50, y, 1030, y + 170), 30, fill=(255, 255, 255), outline=(43, 43, 43), width=5); d.polygon([(170, y + 166), (230, y + 166), (170, y + 206)], fill=(255, 255, 255)); d.text((92, y + 42), "Көрермен пікірі:", font=E.f1(32, 700), fill=(130, 134, 146), anchor='lm'); d.text((92, y + 108), "«Керек жоқ, орташа өмір нормально маған»", font=E.f1(34, 850), fill=(30, 30, 36), anchor='lm')
-    if T > w_(16, "Тіркел") - .1:
-        k = pop(T, w_(16, "Тіркел") - .1); f = E.f1(max(8, int(58 * k)), 900); w = d.textlength("1 ме, 2 ме? ТІРКЕЛ!", font=f) + 80; d.rounded_rectangle((540 - w / 2, 300 - 56 * k, 540 + w / 2, 300 + 56 * k), 50, fill=(225, 40, 50), outline=(43, 43, 43), width=5); d.text((540, 300), "1 ме, 2 ме? ТІРКЕЛ!", font=f, fill=(255, 255, 255), anchor='mm')
+    if T > w_(16, "Комментке") - .1:
+        k = pop(T, w_(16, "Комментке") - .1); f = E.f1(max(8, int(58 * k)), 900); w = d.textlength("1 ме, 2 ме? ТІРКЕЛ!", font=f) + 80; d.rounded_rectangle((540 - w / 2, 300 - 56 * k, 540 + w / 2, 300 + 56 * k), 50, fill=(225, 40, 50), outline=(43, 43, 43), width=5); d.text((540, 300), "1 ме, 2 ме? ТІРКЕЛ!", font=f, fill=(255, 255, 255), anchor='mm')
 def frame(T):
     E.set_state(T); i = max(k for k, s in enumerate(SH_) if s.a <= T + 1e-6); s = SH_[i]; im = picture(s, T); tt = T - s.a
     if i and s.trans != 'cut' and tt < s.td:
