@@ -1,0 +1,159 @@
+{
+"lines": [
+{
+"i": 0,
+"who": "nur",
+"role": "aibek",
+"text": "Шексіз байлық па? Керек жоқ!",
+"start": 0.15,
+"end": 1.826,
+"bubble": false
+},
+{
+"i": 1,
+"who": "nur",
+"role": null,
+"text": "Көмекші отыз жыл жұмыс істеп, мұндайды бірінші рет естіді.",
+"start": 2.176,
+"end": 5.344,
+"bubble": false
+},
+{
+"i": 2,
+"who": "butler",
+"role": "butler",
+"text": "Мырза, сіз қате бастыңыз.",
+"start": 5.644,
+"end": 7.956,
+"bubble": false
+},
+{
+"i": 3,
+"who": "butler",
+"role": "butler",
+"text": "Тікұшақ ше?",
+"start": 8.306,
+"end": 9.156,
+"bubble": false
+},
+{
+"i": 4,
+"who": "nur",
+"role": "aibek",
+"text": "Мектебім көшенің арғы бетінде.",
+"start": 9.456,
+"end": 11.188,
+"bubble": false
+},
+{
+"i": 5,
+"who": "butler",
+"role": "butler",
+"text": "Жүз қырық бөлме ше?",
+"start": 11.488,
+"end": 13.094,
+"bubble": false
+},
+{
+"i": 6,
+"who": "nur",
+"role": "aibek",
+"text": "Оны кім жинайды?",
+"start": 13.394,
+"end": 14.46,
+"bubble": false
+},
+{
+"i": 7,
+"who": "butler",
+"role": "butler",
+"text": "Жираф ше?",
+"start": 14.81,
+"end": 15.718,
+"bubble": false
+},
+{
+"i": 8,
+"who": "nur",
+"role": null,
+"text": "Айбек мына жерде сәл ойланып қалды.",
+"start": 16.218,
+"end": 18.178,
+"bubble": false
+},
+{
+"i": 9,
+"who": "nur",
+"role": "aibek",
+"text": "Жоқ!",
+"start": 19.178,
+"end": 19.508,
+"bubble": false
+},
+{
+"i": 10,
+"who": "butler",
+"role": "butler",
+"text": "Сонда сізге не керек?",
+"start": 20.208,
+"end": 21.873,
+"bubble": false
+},
+{
+"i": 11,
+"who": "nur",
+"role": "aibek",
+"text": "Әкеммен машина жуу. Кешке анамның котлеті. Болды.",
+"start": 22.173,
+"end": 25.565,
+"bubble": false
+},
+{
+"i": 12,
+"who": "nur",
+"role": null,
+"text": "Көмекші ұзақ үндемеді. Сосын сыбырлап сұрады.",
+"start": 26.165,
+"end": 29.165,
+"bubble": false
+},
+{
+"i": 13,
+"who": "butler",
+"role": "butler",
+"text": "Мырза, сол өмірден маған да бір күн бересіз бе?",
+"start": 29.665,
+"end": 32.994,
+"bubble": false
+},
+{
+"i": 14,
+"who": "nur",
+"role": null,
+"text": "Сол күні ол отыз жылда алғаш рет демалды.",
+"start": 33.594,
+"end": 36.165,
+"bubble": false
+},
+{
+"i": 15,
+"who": "chefs",
+"role": "chefs",
+"text": "Бізге де орташа өмір керек!",
+"start": 38.365,
+"end": 39.931,
+"bubble": false
+},
+{
+"i": 16,
+"who": "nur",
+"role": "aibek",
+"text": "Ал сен қайсысын таңдар едің: шексіз карта ма, орташа өмір ме? Тіркел де, комментке жаз!",
+"start": 40.531,
+"end": 46.312,
+"bubble": false
+}
+],
+"total": 47.212,
+"draft": true
+}
