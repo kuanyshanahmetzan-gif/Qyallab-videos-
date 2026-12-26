@@ -9,7 +9,7 @@ def texture(A, pts, c0, c1, cell=60, seed=0, a=1.0, oct_=5, sy=1.0):
     p = A.P(pts); x0, y0 = max(0, int(min(q[0] for q in p))), max(0, int(min(q[1] for q in p))); x1, y1 = min(A.w, int(max(q[0] for q in p)) + 1), min(A.h, int(max(q[1] for q in p)) + 1); w, h = x1 - x0, y1 - y0
     n = noise2(w, max(8, int(h / sy)), cell * A.k, seed, oct_)
     if sy != 1: n = np.asarray(Image.fromarray(n).resize((w, h), Image.BICUBIC))
-    im = to_img(lerp3(c0, c1, np.clip((n - .5) * 2.2 + .5, 0, 1))).convert('RGBA'); m = Image.new('L', (w, h), 0); ImageDraw.Draw(m).polygon([(x - x0, y - y0) for x, y in p], fill=int(255 * a)); im.putalpha(m); A.img.alpha_composite(im, (x0, y0))
+    im = to_img(lerp3(c0, c1, np.clip((n - .5) * 2.2 * REAL ** 1.5 + .5, 0, 1))).convert('RGBA'); m = Image.new('L', (w, h), 0); ImageDraw.Draw(m).polygon([(x - x0, y - y0) for x, y in p], fill=int(255 * a)); im.putalpha(m); A.img.alpha_composite(im, (x0, y0))
 def clouds_real(A, y0, y1, seed=1, a=.85, col=(255, 255, 255), cover=.5, x0=0, x1=1920):
     w, h = int((x1 - x0) * A.k), int((y1 - y0) * A.k); n = np.asarray(Image.fromarray(noise2(w, h * 3, 420 * A.k, seed, 6)).resize((w, h), Image.BICUBIC)); m = np.clip((n - cover) * 5, 0, 1) * a; e = np.sin(np.linspace(0, math.pi, h))[:, None] ** .6; sh = np.clip((n - cover - .1) * 3, 0, 1)
     im = to_img(lerp3(col, tuple(int(v * .8) for v in col), np.clip(sh, 0, 1) * .6)).convert('RGBA'); im.putalpha(to_img(m * e * 255)); A.img.alpha_composite(im, (int(x0 * A.k), int(y0 * A.k)))
@@ -84,9 +84,9 @@ def _puff(R, col, a):
 # ================================================================ the Moon and the Earth
 @disk
 def moon_spr(k, R=300):
-    r = int(R * k); Y, X = np.mgrid[-r:r, -r:r] / r; d = np.hypot(X, Y); z = np.sqrt(np.clip(1 - d * d, 0, 1)); n = noise2(2 * r, 2 * r, r * .55, 8, 6); m = noise2(2 * r, 2 * r, r * .9, 21, 3); h = 205 + (n - .5) * 60 - np.clip((m - .52) * 7, 0, 1) * 58; rng = random.Random(2)
+    r = int(R * k); Y, X = np.mgrid[-r:r, -r:r] / r; d = np.hypot(X, Y); z = np.sqrt(np.clip(1 - d * d, 0, 1)); n = noise2(2 * r, 2 * r, r * .55, 8, 6); m = noise2(2 * r, 2 * r, r * .9, 21, 3); h = 212 + (n - .5) * 60 * REAL - np.clip((m - .52) * 7, 0, 1) * 58 * REAL; rng = random.Random(2)
     for _ in range(90):
-        a = rng.uniform(0, 6.28); q = rng.uniform(0, .93); cr = rng.uniform(.012, .09) ** 1.1; cx, cy = math.cos(a) * q, math.sin(a) * q; e = np.hypot(X - cx, Y - cy) / cr; rim = np.exp(-((e - 1) / .22) ** 2); side = ((X - cx) + (Y - cy)) / cr; h += rim * 34 * np.clip(-side + .4, -.6, 1) - (e < 1) * 20 * np.clip(1 - e, 0, .5) * 2
+        a = rng.uniform(0, 6.28); q = rng.uniform(0, .93); cr = rng.uniform(.012, .09) ** 1.1; cx, cy = math.cos(a) * q, math.sin(a) * q; e = np.hypot(X - cx, Y - cy) / cr; rim = np.exp(-((e - 1) / .22) ** 2); side = ((X - cx) + (Y - cy)) / cr; h += REAL * rim * 34 * np.clip(-side + .4, -.6, 1) - REAL * (e < 1) * 20 * np.clip(1 - e, 0, .5) * 2
     lit = np.clip((-X * .45 - Y * .35 + z * .85) * 1.05, .07, 1.1); c_ = np.stack([h * 1.0, h * .985, h * .94], -1) * lit[..., None]; im = to_img(c_).convert('RGBA'); im.putalpha(to_img(np.clip((1 - d) * r, 0, 1) * 255)); return im
 @disk
 def earth_spr(k, R=170):

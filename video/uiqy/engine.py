@@ -1,6 +1,6 @@
 """Shot-based 16:9 renderer: camera, transitions, karaoke subtitles, parallel ffmpeg render."""
 import json, math, os, subprocess, sys
-from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
+from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops, ImageEnhance
 D = os.path.dirname(os.path.abspath(__file__)) + '/'
 sys.path.insert(0, D)
 from qlab import *   # noqa
@@ -158,8 +158,8 @@ def timer(im, T):
 _vm = []
 def grade(im):
     """soft vignette over the finished picture: ties characters and places together"""
-    if not _vm: from places import vignette_mask; _vm.append(vignette_mask())
-    return ImageChops.multiply(im, _vm[0])
+    if not _vm: from places import vignette_mask; m = vignette_mask(); _vm.append(Image.blend(Image.new(m.mode, m.size, (255,) * len(m.getbands()) if m.mode != "L" else 255), m, .55))
+    return ImageEnhance.Color(ImageChops.multiply(im, _vm[0])).enhance(1.1)
 
 
 # --- transitions --------------------------------------------------------------

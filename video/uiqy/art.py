@@ -6,7 +6,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 from qlab import *   # noqa
 import qlab as Q
-CACHE = os.path.join(tempfile.gettempdir(), 'uiqy-cache'); os.makedirs(CACHE, exist_ok=True)
+REAL = .38    # how realistic the picture is: 1 = strong volume, texture and light, 0 = flat cartoon
+CACHE = os.path.join(tempfile.gettempdir(), f'uiqy-cache-{REAL}'); os.makedirs(CACHE, exist_ok=True)
 INK = (38, 32, 34)
 
 # ---------------------------------------------------------------- numpy helpers
@@ -65,6 +66,7 @@ class Art:
         m = Image.new('L', (self.w * 1, self.h * 1), 0); ImageDraw.Draw(m).polygon(self.P(pts), fill=255); return m
     def solid(self, pts, col, vol=18, lit=.34, dark=.42, ow=3, tex=None, ink=INK, edge=None):
         """filled shape with soft volume. vol = depth of the shading in units; tex(x, y) -> RGB array paints a pattern."""
+        lit, dark = lit * REAL, dark * REAL
         polys = pts if isinstance(pts[0][0], (tuple, list)) else None
         if polys:
             for q_ in polys: v_ = self.P(q_); self.d.line(v_ + v_[:2], fill=ink, width=max(1, int(2 * ow * self.k)), joint='curve')

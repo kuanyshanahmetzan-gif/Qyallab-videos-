@@ -146,7 +146,7 @@ class Canvas:
         tmp = Canvas.__new__(Canvas); tmp.img = Image.new('RGBA', (cx1 - cx0, cy1 - cy0), (0, 0, 0, 0)); tmp.d = ImageDraw.Draw(tmp.img); tmp.aibek_flat(fx - cx0 / SS, fy - cy0 / SS, s, t, shadow=False, bx=fx, **kw)
         im = tmp.img; al = im.getchannel('A'); w, h = im.size; q = 4; sm = al.resize((max(2, w // q), max(2, h // q)), Image.BILINEAR).filter(ImageFilter.GaussianBlur(max(1, 17 * s * SS / q))); o = max(1, int(15 * s * SS / q)); up = lambda m: ImageChops.multiply(m.resize((w, h), Image.BILINEAR), al)
         lt = ImageChops.subtract(ImageChops.offset(sm, -o, -o), sm); dk = ImageChops.subtract(ImageChops.offset(sm, o, o), sm)   # rim that faces the light / the shaded rim
-        rgb = im.convert('RGB'); rgb.paste((30, 22, 60), (0, 0), up(lt.point(lambda v: min(125, int(v * 1.5))))); rgb.paste((255, 252, 236), (0, 0), up(dk.point(lambda v: min(95, int(v * 1.0)))))
+        rgb = im.convert('RGB'); rgb.paste((30, 22, 60), (0, 0), up(lt.point(lambda v: min(52, int(v * .62))))); rgb.paste((255, 252, 236), (0, 0), up(dk.point(lambda v: min(38, int(v * .4)))))
         if self.amb: rgb = ImageChops.multiply(rgb, Image.new('RGB', rgb.size, self.amb))
         self.img.paste(rgb, (cx0, cy0), al)
     def aibek_flat(self, fx, fy, s, t=0.0, face="cool", arms="down", pose="stand", look=(0, 0), phone=False,

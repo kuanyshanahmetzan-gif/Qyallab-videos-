@@ -74,11 +74,11 @@ def funk(c, bars, k=60, v=80, big=True):
         [dr(c, b + q, 36, 84) for q in (0, 1.5, 2)]; [dr(c, b + q, 39, 74) for q in (1, 3)]; [dr(c, b + q * .5, 42, 48 if q % 2 else 60) for q in range(8)]
         big and j % 4 == 3 and [c(BRASS, b + q, [x + 12 for x in t], .3, v - 6) for q in (2, 2.5, 3.25)]
 def kui(c, bars, k=50, v=86, drums=True, lift=0, brass=True):
-    """galloping dombra tune (like a Kazakh kui) for the giraffe chase"""
+    """galloping chase tune (strings, marimba, drums; the user did not like a dombra here)"""
     P = [0, 0, 8, 10, 0, 3, 10, 0]; M = [[12, 15, 14, 12, 10, 12, 7, 7], [12, 15, 17, 15, 14, 12, 10, 12], [15, 15, 14, 12, 15, 14, 12, 8], [17, 17, 15, 14, 17, 15, 14, 10]]
     for j in range(bars):
         r = P[j % 8]; b = j * 4; kk = k + (lift if j >= bars // 2 else 0); t = tri(kk, (r, MIN if r == 0 else MAJ))
-        for q in range(4): [c(DOMBRA, b + q + z, [kk + 12, kk + 12 + M[j % 4][q * 2 + (z > 0)]], .2, v if z == 0 else v - 16) for z in (0, .5, .75)]; [c(STR, b + q + z, [t[0], t[0] + 12], .18, v - 22) for z in (0, .5, .75)]; c(CELLO, b + q, t[0] - 12, .4, v - 6)
+        for q in range(4): [c(MAR, b + q + z, kk + 12 + M[j % 4][q * 2 + (z > 0)], .3, v - 6 if z == 0 else v - 20) for z in (0, .5)]; [c(STR, b + q + z, [t[0], t[0] + 12], .18, v - 22) for z in (0, .5, .75)]; c(CELLO, b + q, t[0] - 12, .4, v - 6)
         if drums: [dr(c, b + q, 36, 88) for q in (0, 2)]; [dr(c, b + q + z, 38 if q % 2 else 45, 66 if z == 0 else 42) for q in range(4) for z in (0, .5, .75)]
         if brass and j % 4 == 3: c(BRASS, b + 2, t, .4, v); c(BRASS, b + 3, [x + 2 for x in t], .5, v)
 def tension(c, bars, k=48, v=62, rise=True, tick=True):
