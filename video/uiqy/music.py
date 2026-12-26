@@ -115,7 +115,7 @@ def fanfare(t, db=0): hit(t, [(BRASS, q, p, l, 104) for q, p, l in ((0, [60, 64,
 def roll(t, d, k=43, db=-2): hit(t, [(TIMP, j * .07, k, .1, 34 + 70 * j * .07 / d) for j in range(int(d / .07))], db, .5, d)
 
 # 0: hook
-cue(0, S(0, 5) - .1, kui, 152, 1, tail=.5); boom(0, 38, -4); gliss(S(0, 5), False, 60, -1); cue(S(0, 5) + .5, S(1, 1) - .1, sneak, 104, -1, tail=.4)
+cue(0, S(0, 5) - .1, tension, 100, -1, tail=.8, k=45, tick=False); boom(0, 38, -4); cue(S(0, 5) + .5, S(1, 1) - .1, sneak, 104, -1, tail=.4)
 # 1: the deal
 cue(S(1, 1), S(1, 6) - .2, playful, 112, 0); wah(E(1, 4) - .1, -5); cue(S(1, 6), S(1, 7) - .1, night, 84, 0, tail=.6); cue(S(1, 7), S(1, 10) - .1, sneak, 96, 0, k=50); cue(S(1, 10), W(1, 11, "Бірақ") - .1, moon, 84, 0, k=57); cue(W(1, 11, "Бірақ"), S(1, 12) - .1, tension, 100, -1, tail=.4); gliss(W(1, 12, "қағып"), True, 62, -3); cue(W(1, 12, "Төмен") - .1, S(2, 1) - .3, dark, 84, -1, tail=.6)
 # 2: first night
