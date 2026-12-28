@@ -65,9 +65,28 @@ DAY = (255, 255, 255)
 # ================================================================ 1. HOOK
 SNZ = LE(1, 1) + .25
 CX = (420, 780, 1140, 1500)
+# the question itself: Aibek turns into one thing after another
+MO = [('ball', "кез", 0), ('coin', "затқа", 0), ('dombra', "айнала", .06), ('pillow', "ше", -.05)]
+def h0(c, t, s):
+    T = s.start + t; q = [WF(1, 0, w) - .05 + d for _, w, d in MO] + [LE(1, 0) + .12]; k = sum(T >= a for a in q); C = [((54, 40, 120), (70, 54, 150)), ((40, 110, 190), (56, 128, 208)), ((34, 130, 80), (48, 150, 96)), ((196, 120, 30), (214, 138, 44)), ((150, 40, 60), (172, 54, 74)), ((30, 110, 120), (42, 130, 140)), ((90, 40, 140), (110, 54, 164))][k]
+    rays(c, t * 14, *C); u = T - (q[k - 1] if k else 0); z = 1 + .16 * max(0, 1 - u / .16) if k else 1
+    if k == 0: aibek(c, 960, 1130, 1.05, t, face="cool", arms="wave")
+    elif k == 5: aibek(c, 960, 1130, 1.05, t, face="happy" if u > .35 else "surprised", arms="up"); [ask(c, x, y, w * pop(u, .1 + .07 * n, .2), t + x) for n, (x, y, w) in enumerate(((330, 480, 1.7), (1590, 480, 1.7), (560, 760, 1.0), (1370, 760, 1.0)))]
+    else:
+        y = 640 - 26 * math.sin(math.pi * clamp(u / .3)); n = MO[k - 1][0]; kw = dict(face='laugh' if k % 2 else 'wow', speak=False)
+        if n == 'pillow': pillow(c, 960, y, 1.5 * z, **kw)
+        elif n == 'ball': ballme(c, 960, y, 215 * z, 0, **kw)
+        elif n == 'coin': coinme(c, 960, y, 1.75 * z, **kw)
+        elif n == 'dombra': dombrame(c, 900, y + 110, .8 * z, -14, **kw)
+        else: binme(c, 960, y + 260, 1.35 * z, **kw)
+    if k: poof(c, 960, 640, u * 2.2, 1.25)
+    big_text(c, 960, 140, "ЕГЕР СЕН..." if k == 0 else "КЕЗ КЕЛГЕН ЗАТҚА" if k < 3 else "АЙНАЛА АЛСАҢ ШЕ?", 112, 1, fill=(255, 226, 60))
+go(0, flat(h0), push(1.0, 1.05, 960, 560))
+def h01(c, t, s): rays(c, t * 5, (28, 120, 130), (40, 140, 150)); aibek(c, 960, 1290, 1.45, t, face="cool", arms="hips")
+go(LS(1, 1) - .15, flat(h01), push(1.0, 1.1, 960, 480), 'zoom')
 def h1(c, t, s):
     B(c, hookroom()); T = s.start + t; z = T > SNZ
-    peek = 2.75 < T < 3.05
+    peek = 0 < T - LE(1, 1) + 2.95 < .32
     for k, x in enumerate(CX):
         j = math.sin((T - SNZ) * 40) * 12 * max(0, 1 - (T - SNZ) / .7) if z and k == 1 else 0
         chair(c, x + j, 930, .95, z and k == 1, 'laugh' if z and T < SNZ + .5 else 'scared', hop=60 * math.sin(math.pi * clamp((T - SNZ) / .35)) if z and k == 1 else 0, speak=False)
@@ -76,7 +95,7 @@ def h1(c, t, s):
     for w, n in (("Үш", "3"), ("екі", "2"), ("бір", "1")):
         a = WF(1, 1, w); T > a and T < min(a + .72, SNZ) and big_text(c, 960, 480, n, 330, pop(T, a, .2), fill=(255, 90, 80))
     if z and T < SNZ + 1.0: big_text(c, 780, 300, "АПШЫ!", 130, pop(T, SNZ, .18), fill=WHITE); [c.ell(780 + 40 + 330 * clamp((T - SNZ) * 2.4) * (1 + k * .13), 590 + (k - 3) * 34 * clamp((T - SNZ) * 3), 9, 9, (190, 226, 250), 3) for k in range(7)]
-go(0, flat(h1), push(1.0, 1.1, 900, 560))
+go(WF(1, 1, "Дәл") - .1, flat(h1), push(1.0, 1.1, 900, 560), 'whip')
 def h2(c, t, s): B(c, hookroom(), 1.9, 780, 640, 4); chair(c, 960, 1300, 2.0, True, 'cool', look=(.4, 0), speak=False)
 go(LS(1, 2) - .15, h2, push(1.0, 1.12, 960, 480), 'zoom')
 def h3(c, t, s): B(c, hookroom()); [chair(c, x, 930, .95, k == 1, 'scared', (1, 0), speak=False) for k, x in enumerate(CX)]; korshi(c, 1900 - 300 * clamp(t / 1.7), 1010, 1.0, t, face="smile", walk=t * 8); label(c, 780, 300, "БҰЛ АЙБЕК!", 46, bg=(220, 60, 60), sc=P_(s, t, s.start + .3))
@@ -544,8 +563,8 @@ def b3(c, t, s): ts(c, 0); kyz(c, 960, 1110, .85, t, face="happy", arms="up", ro
 go(LS(13, 3) - .35, flat(b3), push(1.0, 1.05), 'whip')
 def b4(c, t, s): tc(c, empty=True); [bear(c, 150 + k * 325 - 60 * t, 808, 1.12, shadow=False) for k in range(7)]
 go(WF(13, 3, "Бәрінің") - .1, flat(b4), push(1.0, 1.1, 960, 600))
-def b5(c, t, s): ts(c, 0); bear(c, SHX[7], 700, .5, True, shadow=False); u = P_(s, t, s.start + .2); c.d.ellipse([v * SS for v in (SHX[7] - 120 * u, 610 - 120 * u, SHX[7] + 120 * u, 610 + 120 * u)], outline=(220, 40, 50), width=int(10 * SS)); label(c, SHX[7] - 260, 860, "БҰЛ АЙБЕК ЕМЕС!", 54, bg=(220, 50, 60), sc=P_(s, t, WF(13, 3, "көмектеспейді")))
-go(WF(13, 3, "Кепка") - .1, flat(b5), push(1.0, 1.16, 1250, 600), 'zoom')
+def b5(c, t, s): tc(c, empty=True); [(bear(c, x, 808, 1.12, shadow=False, smirk=k == 3), ask(c, x, 400, .8 * pop(t, .1 + .08 * k, .2), t + k)) for k, x in enumerate((240, 600, 960, 1320, 1680))]; big_text(c, 960, 180, "ҚАЙСЫСЫ АЙБЕК?", 120, P_(s, t, WF(13, 3, "Қайсысы")), fill=(255, 226, 60))
+go(WF(13, 3, "Қайсысы") - .1, flat(b5), push(1.0, 1.06, 960, 500), 'zoom')
 def boxed(c, x, y, s, t, face=None, smirk=False, dy=0, me=False, **kw): giftbox(c, x, y, s); bear(c, x, y - (130 + dy) * s, 1.05 * s, me, smirk, face=face, shadow=False, speak=False, **kw); giftbox(c, x, y, s, True)
 def cdesk(c, y=860): c.rect(-20, y, 1940, 1100, (120, 90, 180), 8); c.rect(-20, y - 34, 1940, y + 6, (246, 206, 90), 7)
 def b6(c, t, s): ts(c, 0, 1.2, 960, 420, 2); satushy(c, 600, 1160, 1.0, t, face="smile", arms="point"); kyz(c, 1560, 1130, .86, t, face="happy", role='x'); cdesk(c); u = ease(clamp((t - .6) / .9)); boxed(c, 1100, 850, .95, t, None, True, dy=300 * (1 - u))

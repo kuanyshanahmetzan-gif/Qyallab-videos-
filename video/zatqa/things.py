@@ -25,7 +25,7 @@ def cap0(c, x, y, s=1.0):
     """Aibek's cap; (x, y) = middle of its lower edge"""
     P = lambda a, b: (x + a * s, y + b * s); ow = 7 * s; c.d.chord([v * SS for v in (*P(-114, -110), *P(114, 110))], 180, 360, fill=YEL, outline=OUT, width=int(ow * SS)); c.line([P(0, -107), P(0, -3)], YEL_D, 4 * s)
     c.poly([P(40, -17), P(120, -25), P(178, -13), P(186, 1), P(120, 5), P(50, 15)], YEL_D, ow); c.poly([P(40, -17), P(120, -25), P(178, -13), P(160, -7), P(110, -11), P(50, -1)], YEL); c.ell(*P(0, -111), 9 * s, 9 * s, YEL, ow)
-def cap(c, x, y, s=1.0, rot=0): put(c, 'cap', 420, 260, 200, 200, lambda q, a, b: cap0(q, a, b), x, y, s, rot)
+def cap(c, x, y, s=1.0, rot=0): pass      # the owner's rule: no cap on the things Aibek turns into, his eyes and mouth are enough
 IR = (112, 70, 40)
 def mug(c, x, y, s, face='smile', talk=0.0, look=(0, 0), blink=True):
     """Aibek's face on a thing"""

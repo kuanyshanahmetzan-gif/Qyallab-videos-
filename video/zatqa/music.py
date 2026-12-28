@@ -128,7 +128,7 @@ def toi(a, b, bpm, db):
             if j >= bars // 2: c(STR, j * 4, [k + 12, k + 19], 3.9, 62); c(FLUTE, j * 4, k + 24 + M[j % 4][0] - 12, 1.9, 66); c(FLUTE, j * 4 + 2, k + 24 + M[j % 4][4] - 12, 1.9, 66)
     cue(a, b, f, bpm, db, tail=.3)
 # 1: hook
-cue(0, W(1, 1, "Үш") - .1, sneak, 104, 0, tail=.3); cue(W(1, 1, "Үш"), E(1, 1) + .2, tension, 110, 0, tail=.2); fanfare(E(1, 1) + .7, -5); cue(S(1, 2) + .3, W(1, 2, "Одан") - .1, funk, 116, 0, tail=.3); cue(W(1, 2, "Одан"), S(1, 3) - .1, dark, 90, 0, tail=.3); boom(S(1, 3), 38, -4); gliss(S(1, 4) - .2, False, 62, -3)
+cue(0, S(1, 1) - .1, funk, 120, 0, k=62, tail=.3); cue(S(1, 1), W(1, 1, "Үш") - .1, sneak, 104, 0, tail=.3); cue(W(1, 1, "Үш"), E(1, 1) + .2, tension, 110, 0, tail=.2); fanfare(E(1, 1) + .7, -5); cue(S(1, 2) + .3, W(1, 2, "Одан") - .1, funk, 116, 0, tail=.3); cue(W(1, 2, "Одан"), S(1, 3) - .1, dark, 90, 0, tail=.3); boom(S(1, 3), 38, -4); gliss(S(1, 4) - .2, False, 62, -3)
 # 2: pillow
 cue(S(2, 1) - .1, S(2, 3) - .2, playful, 116, 0); cue(S(2, 3), W(2, 3, "Өмірі") - .1, funk, 116, 0, k=62, tail=.4); gliss(W(2, 3, "Өмірі"), True, 62, -4); cue(E(2, 3) + .2, S(2, 6) - .2, kui, 150, 0, tail=.3, brass=False); cue(S(2, 6), W(2, 6, "Өз", 1) - .1, theme2, 104, 0, tail=.5); cue(W(2, 6, "Өз", 1), S(3, 1) - .1, moon, 84, -1, k=57, tail=.4)
 # 3: red pen

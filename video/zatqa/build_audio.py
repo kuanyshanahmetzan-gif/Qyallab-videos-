@@ -1,7 +1,7 @@
 """Voice: cut every TTS take into lines by its word times and real pauses, pitch-shift the other speakers (free) -> timeline + mouth + out/zatqa-voice.wav"""
 import json, os, subprocess, numpy as np
 D = os.path.dirname(os.path.abspath(__file__)) + '/'; ROOT = os.path.abspath(D + '../..') + '/'
-A = ROOT + 'public/audio/zatqa/'; OUT = ROOT + 'out/'; os.makedirs(OUT, exist_ok=True); SR = 44100; GAP = 0.8
+A = ROOT + 'public/audio/zatqa/'; OUT = ROOT + 'out/'; os.makedirs(OUT, exist_ok=True); SR = 44100; GAP = 0.62
 ROLE = {'Диктор': None, 'Айбек': 'aibek', 'Анасы': 'mama', 'Мұғалім': 'teacher', 'Ерлан': 'erlan', 'Әже': 'aje', 'Серік ағай': 'serik', 'Жүргізуші': 'driver', 'Қоян': 'rabbit', 'Қыз': 'kyz', 'Сатушы': 'satushy', 'Шәйнек': 'kettle', 'Қолшатыр': 'umbrella'}
 V = {'aibek': (1.6, 1.02), 'erlan': (3.6, 1.04), 'serik': (-2.5, .97), 'driver': (-3.8, 1.0), 'rabbit': (2.4, .95), 'satushy': (-1.4, 1.05), 'kettle': (6, 1.05), 'umbrella': (-4.5, .92), 'teacher': (-.8, 1.0), 'aje': (-2.6, .94), 'kyz': (3.6, 1.04)}
 CH = {'n0': (1, 2), 'n1': (3,), 'n2': (4,), 'n3': (5, 6), 'n4': (7, 8), 'n5': (9, 10), 'n6': (11,), 'n7': (12, 13), 'n8': (14, 15)}
@@ -18,7 +18,7 @@ def pauses(x):
             a = None
     return out
 # extra silence after a line (s): room for a gag, a transformation or a feeling
-EX = {(1, 1): 1.3, (1, 2): .3, (1, 3): .5, (2, 1): .4, (2, 2): 1.1, (2, 3): .4, (2, 4): .3, (2, 5): 1.1, (3, 1): .3, (3, 2): 1.1, (3, 3): .5, (3, 4): .4, (3, 5): .3, (3, 6): .4, (3, 7): 1.2, (3, 8): .6, (3, 9): .6, (4, 1): .2, (4, 2): .1, (4, 3): 1.1, (4, 4): .3, (4, 5): .7, (4, 6): 1.2, (4, 7): 1.3, (4, 8): .3, (4, 9): .8,
+EX = {(1, 0): .9, (1, 1): 1.3, (1, 2): .3, (1, 3): .5, (2, 1): .4, (2, 2): 1.1, (2, 3): .4, (2, 4): .3, (2, 5): 1.1, (3, 1): .3, (3, 2): 1.1, (3, 3): .5, (3, 4): .4, (3, 5): .3, (3, 6): .4, (3, 7): 1.2, (3, 8): .6, (3, 9): .6, (4, 1): .2, (4, 2): .1, (4, 3): 1.1, (4, 4): .3, (4, 5): .7, (4, 6): 1.2, (4, 7): 1.3, (4, 8): .3, (4, 9): .8,
       (5, 1): 3.4, (5, 2): .5, (5, 3): .8, (5, 4): 1.1, (5, 5): .7, (5, 6): .7, (5, 7): .5, (6, 1): .3, (6, 2): 1.2, (6, 3): .3, (6, 4): .4, (6, 5): .4, (6, 6): 1.2, (6, 7): 1.3, (6, 8): .8, (7, 1): .3, (7, 2): 1.2, (7, 3): .4, (7, 4): 1.0, (7, 5): .5, (7, 6): .3, (7, 7): .4, (7, 8): 1.5, (7, 9): .8, (8, 1): .7, (8, 2): .8, (8, 3): 1.3, (8, 4): .9, (8, 5): .8,
       (9, 1): .5, (9, 2): 1.3, (9, 3): .5, (9, 4): .9, (9, 5): .4, (9, 6): .5, (9, 7): .4, (9, 8): 1.3, (9, 9): 1.1, (10, 1): .4, (10, 2): .8, (10, 3): .6, (10, 4): .4, (10, 5): .5, (10, 6): .6, (11, 1): .9, (11, 2): .8, (11, 3): .7, (11, 4): .5, (11, 5): .5, (11, 6): .7, (11, 7): .7, (11, 8): 1.6, (12, 1): .4, (12, 7): .5,
       (13, 1): .3, (13, 2): .6, (13, 3): .4, (13, 4): .6, (13, 5): .7, (13, 6): 1.8, (13, 7): 1.3, (13, 8): .7, (13, 9): .5, (14, 1): .4, (14, 2): .4, (14, 3): .4, (14, 4): .6, (14, 5): .3, (14, 6): .5, (14, 7): .3, (14, 8): .9, (14, 9): 1.6, (15, 1): 1.0}
@@ -36,8 +36,11 @@ def take(k, ls):
     cut.append(T); out = {}
     for l, w, c0, c1 in zip(ls, sp, cut, cut[1:]): out[(l['scene'], l['idx'])] = (x[int(c0 * SR):int(c1 * SR)].copy(), [(max(0, a - c0), b - c0) for a, b in w])
     return out
-clip = take('aru', [l for l in L if l['who'] == 'aru'])
-for k, scs in CH.items(): clip.update(take(k, [l for l in L if l['who'] != 'aru' and l['scene'] in scs]))
+# lines re-voiced later keep their first text in 'old'; the new sound comes from the takes x0 (nur) and x1 (aru)
+L0 = [dict(l, text=l.get('old', l['text'])) for l in L if (l['scene'], l['idx']) != (1, 0)]
+clip = take('aru', [l for l in L0 if l['who'] == 'aru'])
+for k, scs in CH.items(): clip.update(take(k, [l for l in L0 if l['who'] != 'aru' and l['scene'] in scs]))
+for k, w in (('x0', 'nur'), ('x1', 'aru')): clip.update(take(k, [l for l in L if l['who'] == w and ('old' in l or (l['scene'], l['idx']) == (1, 0))]))
 tl, scenes, allx, off, lv0 = [], [None], [], 0.0, {}
 for i in range(1, 16):
     ls = [l for l in L if l['scene'] == i]; t0 = 0.0; parts = []
