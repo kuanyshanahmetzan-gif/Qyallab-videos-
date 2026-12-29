@@ -10,18 +10,19 @@ _c = {}
 def src(k):
     if k not in _c: _c[k] = load(k)
     return _c[k]
-TL = {n: json.load(open(f'{OLD}/video/{n}/timeline.json')) for n in ('eger-sen', 'auyrmasan', 'zatqa')}
-def clip(n, i, w0=0):
+TL = {n: json.load(open(f'{OLD}/video/{n}/timeline.json')) for n in ('eger-sen', 'auyrmasan', 'aken')}
+def clip(n, i, w0=0, w1=None):
     """i-ші репликаның дыбысы + сөз уақыттары (сөз уақыты жоқ болса, дыбыс қуатына қарап бөледі)"""
     l = TL[n]['lines'][i]; s, e = l['start'], l['end']; words = l['text'].split()
     if w0: words = words[w0:]; s = l['words'][w0][0]
+    if w1: words = words[:w1 - w0]; e = l['words'][w1 - 1][1] + .05
     if n == 'eger-sen': x = src(A + f"{l['scene']}.mp3"); o = TL[n]['scene_start'][l['scene']]
     else: x = src(f'{OLD}/out/{n}-voice.wav'); o = 0
     a = max(0, s - o - .04); y = x[int(a * SR):int((e - o + .08) * SR)].copy()
     h = SR // 100; r = np.sqrt(np.convolve(y ** 2, np.ones(882) / 882, 'same')[::h]); act = r > .06 * np.percentile(r, 97); idx = np.where(act)[0]
     y = y[max(0, idx[0] - 4) * h:(idx[-1] + 9) * h]; act = act[max(0, idx[0] - 4):idx[-1] + 9]
     y[:300] *= np.linspace(0, 1, 300); y[-1200:] *= np.linspace(1, 0, 1200)
-    if 'words' in l: sh = s - (a + o) - max(0, idx[0] - 4) / 100; ws = [[p - s + sh, q - s + sh] for p, q in l['words'][w0:]]
+    if 'words' in l: sh = s - (a + o) - max(0, idx[0] - 4) / 100; ws = [[p - s + sh, q - s + sh] for p, q in l['words'][w0:w1]]
     else:
         c = np.cumsum(act) / act.sum(); W = np.cumsum([0] + [len(re.sub(r'\W', '', w)) + 1.2 for w in words]); W = W / W[-1]
         t = [float(np.searchsorted(c, min(v, .9999)) / 100) for v in W]; ws = [[t[k], t[k + 1]] for k in range(len(words))]
@@ -55,8 +56,8 @@ def birds(d):
 def leaves(d=.7): return fade(band(nz(d), 1500, 7000) * (.4 + .6 * np.abs(np.sin(np.arange(int(d * SR)) / 700))), .01, .4)
 class Mix:
     def __init__(s, name): s.name, s.t, s.v, s.fx, s.lines, s.ev = name, .12, [], [], [], {}
-    def say(s, n, i, gap=.12, w0=0, key=None):
-        l, y, w = clip(n, i, w0); s.v.append((s.t, y)); l.update(start=round(s.t, 3), end=round(s.t + len(y) / SR, 3), words=[[round(s.t + a, 3), round(s.t + b, 3)] for a, b in w]); s.lines.append(l)
+    def say(s, n, i, gap=.12, w0=0, w1=None):
+        l, y, w = clip(n, i, w0, w1); s.v.append((s.t, y)); l.update(start=round(s.t, 3), end=round(s.t + len(y) / SR, 3), words=[[round(s.t + a, 3), round(s.t + b, 3)] for a, b in w]); s.lines.append(l)
         s.t += len(y) / SR + gap; return l
     def fxat(s, t, x, db): x = x / (np.sqrt(np.mean(x[np.abs(x) > 1e-3 * np.abs(x).max()] ** 2)) + 1e-9) * .16 * 10 ** (db / 20); s.fx.append((t, x))
     def save(s, tail=.5):
@@ -98,20 +99,20 @@ a = m.say(E, 27, .1); m.ev['er2'] = a['start']; m.ev['fall'] = m.t + .15; m.fxat
 a = m.say(E, 32, .1); m.ev['cta'] = a['start']; m.fxat(a['start'] - .2, whoosh(), -11)
 a = m.say(E, 33, .1); m.ev['sub'] = a['start'] + .75; m.fxat(m.ev['sub'], pop(), -6); m.fxat(m.ev['sub'] + .3, bell(1760, .9), -11)
 a = m.say(E, 34, .2); m.save(.6)
-# ================= 3. Доп
-m = Mix('dop'); E = 'zatqa'
-a = m.say(E, 0, .25); m.ev['morph0'] = W(a, 4); m.fxat(m.ev['morph0'], sparkle(), -8); m.fxat(m.ev['morph0'], pop(), -6)
-a = m.say(E, 21, .1); m.ev['match'] = W(a, 8); m.fxat(m.ev['match'] - .1, crowd(7.5), -20); m.fxat(m.ev['match'] + .1, whistle(.6), -16)
-a = m.say(E, 22, .1); m.ev['asks'] = a['start']
-a = m.say(E, 23, .1); m.ev['deal'] = a['start']; m.ev['morph'] = m.t + .15; m.fxat(m.t, sparkle(), -8); m.fxat(m.t + .15, pop(), -5); m.t += 1.3
-a = m.say(E, 24, .1); print([(k, w, a['words'][k][0]) for k, w in enumerate(a['text'].split())])
-T = a['text'].split(); g = [k for k, w in enumerate(T) if w.startswith('Гол')]; m.ev['kick'] = W(a, 1); m.ev['goal1'] = W(a, g[0]); m.ev['kick2'] = W(a, g[0] + 1); m.ev['goal2'] = W(a, g[1]); m.ev['third'] = W(a, g[1] + 1); m.ev['end24'] = a['end']; m.txt = a['text']
-[(m.fxat(m.ev[k], thud(95, .3), -2), m.fxat(m.ev[k] + .03, whoosh(.6), -9)) for k in ('kick', 'kick2')]; [(m.fxat(m.ev[k], crowd(2.4, .06), -13)) for k in ('goal1', 'goal2')]
-m.fxat(W(a, g[1] + 3), whoosh(.6), -9)
-a = m.say(E, 25, .1); m.ev['sorry'] = a['start']; m.fxat(a['end'] - .5, crowd(2.6, .06), -11)
-a = m.say(E, 26, .15); m.ev['win'] = a['start']; m.fxat(a['start'], crowd(a['end'] - a['start'], .1), -17); m.ev['up'] = a['end'] - .55; m.fxat(m.ev['up'], thud(90, .35), 0); m.fxat(m.ev['up'] + .05, whoosh(1.2), -7)
-a = m.say(E, 27, .1); m.ev['sky'] = a['start']; m.fxat(a['start'] - .1, whoosh(2.4, 200, 1200), -15); m.fxat(a['start'] + .2, birds(1.6), -20); m.ev['tree'] = a['end'] + .25; m.fxat(a['end'] - .1, whoosh(.45), -8); m.fxat(m.ev['tree'], leaves(), -7); m.fxat(m.ev['tree'], thud(75), -3); m.t += 1.0
-a = m.say(E, 28, .1); m.ev['tus'] = a['start']; m.fxat(a['start'], birds(2.0), -24)
-a = m.say(E, 29, .35); m.ev['q'] = a['start']; m.fxat(a['end'] - .1, boing(130), -9)
-a = m.say(E, 111, .2, w0=len(TL[E]['lines'][111]['text'].split()) - 3); m.ev['sub'] = a['start'] + .2; m.fxat(m.ev['sub'], pop(), -6); m.fxat(m.ev['sub'] + .35, bell(1760, .9), -11)
+# ================= 3. Әкеңнің денесінде
+m = Mix('aken'); E = 'aken'
+a = m.say(E, 0, .2); m.ev['swap'] = W(a, 4); m.fxat(m.ev['swap'] - .1, whoosh(.5), -8); m.fxat(m.ev['swap'], sparkle(), -9); m.fxat(m.ev['swap'], pop(), -6)
+a = m.say(E, 14, .12); m.ev['hand'] = a['start']; m.fxat(a['start'] - .1, boing(130), -12)
+a = m.say(E, 15, .15); m.ev['scream'] = a['start']; m.fxat(a['start'], thud(60), -4)
+a = m.say(E, 16, .15); m.fxat(a['start'] - .15, whoosh(.3), -10); m.ev['legs'] = a['start']
+a = m.say(E, 18, .12); m.ev['two'] = a['start']; m.fxat(a['start'], thud(70), -7)
+a = m.say(E, 19, .3)
+m.ev['office'] = m.t - .1; m.fxat(m.t - .25, whoosh(), -9)
+a = m.say(E, 35, .15); m.ev['mail'] = W(a, 5); [m.fxat(m.ev['mail'] + k * .11, tick(900 + 90 * (k % 5)), -12) for k in range(22)]; m.fxat(m.ev['mail'], leaves(1.6), -16)
+a = m.say(E, 37, .15); m.ev['boss'] = a['start']; m.fxat(a['start'] - .1, thud(48, .6), -1)
+a = m.say(E, 38, .15); [m.fxat(a['start'] + k * .5, tick(1500), -13) for k in range(8)]
+a = m.say(E, 39, .15); m.ev['a'] = W(a, 3); m.ev['b'] = W(a, 9); m.ev['c'] = W(a, 11); m.ev['rocket'] = W(a, 13); m.ev['fall'] = W(a, 17); m.ev['heart'] = W(a, 19)
+m.fxat(m.ev['a'], pop(), -9); m.fxat(m.ev['b'] - .3, scribble(.5), -11); m.fxat(m.ev['c'], scribble(.7), -11); m.fxat(m.ev['rocket'], whoosh(1.4, 150, 1600), -3); m.fxat(m.ev['rocket'], thud(50, .6), -3); m.fxat(m.ev['fall'], boing(150), -8)
+a = m.say(E, 40, .5, w1=11); m.ev['wow'] = a['start']; m.ev['clap'] = W(a, 8); [m.fxat(m.ev['clap'] + k * .13 + rng.uniform(0, .05), band(nz(.05), 900, 3800) * np.exp(-tt(.05) / .012), -8) for k in range(16)]; m.fxat(m.ev['clap'], sparkle(), -12)
+a = m.say(E, 102, .2); m.ev['cta'] = a['start']; m.fxat(a['start'] - .2, whoosh(), -11); n = len(a['words']); m.ev['sub'] = W(a, n - 2); m.fxat(m.ev['sub'], pop(), -6); m.fxat(m.ev['sub'] + .35, bell(1760, .9), -11)
 m.save(.7)
