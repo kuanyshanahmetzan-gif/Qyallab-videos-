@@ -34,7 +34,7 @@ def l7d(c, t, s): B9(c, 'day'); lowbed(c, 560, 1010, 860, t); aibek(c, 760, 860,
 go(WF(12, 7, "Бір", 2) - .1, flat(l7d), push(1.0, 1.06), 'whip')
 def l7e(c, t, s): sunup(c, t, t / .8); mama(c, 1300, 1080, 1.0, t, face="surprised", arms="hips"); ab(c, 480, 1080, 1.0, t, 'unsiz', look=(1, 0), role_=None) if False else ab(c, 480, 1080, 1.0, t, 'unsiz', look=(1, 0)); c.ell(1300, 780, 13, 13, None, 7, outline=(255, 226, 70))
 go(WF(12, 7, "Бәрібір") - .1, flat(l7e), push(1.0, 1.08), 'flash')
-def l8(c, t, s): night_(c, l=[(960, 560, 700, (255, 200, 130), .28)]); palm_(c, 960, 700, .8); tcup(c, 960, 560, 3.4, steam=0); label(c, 1560, 300, "СУЫҚ ШАЙ", 76, bg=(70, 110, 170), sc=P_(s, t, WF(12, 8, "шайды")))
+def l8(c, t, s): night_(c, l=[(960, 560, 700, (255, 200, 130), .28)]); palm_(c, 960, 700, .8); tcup(c, 960, 560, 3.4, steam=0); label(c, 1450, 260, "СУЫҚ ШАЙ", 76, bg=(70, 110, 170), sc=P_(s, t, WF(12, 8, "шайды")))
 go(LS(12, 8) - .4, flat(l8), push(1.0, 1.12, 960, 560), 'fade')
 def l8b(c, t, s): kw(c, t); tablew(c, 560, 1500, 840, 260); mama(c, 1180, 820 + 200, .95, t, face="smile", arms="down"); tablew(c, 560, 1560, 860, 260); teapot(c, 960, 690, 1.0, pour=1.0 if t > .4 else 0) if False else None; tcup(c, 860, 810, .9, steam=1, t=t); aibek(c, 420, 1050, .92, t, face="smile", look=(1, 0)); c.img = tint(c.img, (255, 232, 196)); c.d = ImageDraw.Draw(c.img)
 go(WF(12, 8, "апасы") - .1, flat(l8b), push(1.0, 1.08), 'dip')
