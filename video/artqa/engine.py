@@ -46,7 +46,7 @@ class Shot:
         z, cx, cy = self.cam(t, self) if self.cam else (1.0, 960, 540); z = max(z, 1.0)
         vx, vy = clamp(cx - W / z / 2, 0, W - W / z), clamp(cy - H / z / 2, 0, H - H / z)
         world.VIEW[:] = [vx, vy, vx + W / z, vy + H / z]
-        world.BUSY[:] = [(0, 0, 210, 90), (0, 925, 1920, 1080)] + ([(760, 0, 1160, 85)] if any(a <= T < b for a, b, _ in TIMERS) else [])
+        world.BUSY[:] = [(0, 0, 210, 90), (0, 925, 1920, 1080)] + ([(1530, 0, 1920, 90)] if any(a <= T < b for a, b, _ in TIMERS) else [])
         world.TAGR.clear(); draw_tags(c, T); world.draw_bubbles(c)
         return cam_final(c, z, cx, cy)
     @property
@@ -153,7 +153,7 @@ TIMERS = []   # (start, end, text)
 def timer(im, T):
     for a, b, s in TIMERS:
         if a <= T < b:
-            pill(im, s, 960, 51, fill=(200, 40, 40), size=30, anchor='mm')
+            pill(im, s, 1725, 51, fill=(200, 40, 40), size=30, anchor='mm')
 
 _vm = []
 def grade(im):

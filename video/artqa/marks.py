@@ -158,9 +158,15 @@ def room9(c, t, m='eve', who=True, main='cool', mx=1190, arms='down', sil=False,
     tablew(c, 1420, 1880, 800, 220); c.rect(1500, 742, 1640, 776, (90, 130, 200), 5, r=5); c.rect(1512, 718, 1628, 744, (230, 110, 90), 5, r=5)
     if who: ab(c, 1640, 1024, .32, t, 'mult', pose='sit', face=f.get('mult'), arms='down')
     main and ab(c, mx, 1040, .88, t, 'aibek', face=main, arms=arms)
+@disk
+def myeve():
+    """Aibek's room in the evening: the lamp is on, it is dark outside"""
+    from places import myroom, MW
+    d = myroom(False).convert('RGB'); n = myroom(True).convert('RGB'); D = np.asarray(d).astype(int); w = np.zeros(D.shape[:2], bool); k = d.width / 1920; x0, y0, x1, y1 = (int(v * k) for v in MW); w[y0:y1, x0:x1] = True; w &= D[..., 2] >= D[..., 0] - 12
+    im = np.asarray(tint(d, (255, 226, 190))).copy(); im[w] = (np.asarray(n)[w] * 1.15).clip(0, 255).astype(np.uint8); return Image.fromarray(im)
 def B9(c, m, z=1.0, cx=960, cy=540, blur=0):
     from places import myroom
-    n = m == 'night'; im = myroom(n); am = None if n else amb(m) if m != 'day' else None
+    n = m == 'night'; im = myeve() if m == 'eve' else myroom(n); am = None if n else (255, 236, 212) if m == 'eve' else amb(m) if m != 'day' else None
     if z > 1 or blur: bgz(c, im, z, cx, cy, blur, am)
     else: bg(c, im, am)
     if n: c.amb = (170, 176, 226)
@@ -221,8 +227,8 @@ def rooster(c, x, y, s, t, tired=0):
     hx, hy = x + 100 * s, y - 260 * s + b; [c.ell(hx - 30 * s + k * 26 * s, hy - 58 * s, 20 * s, 26 * s, (220, 40, 44), 5 * s) for k in range(3)]; c.ell(hx, hy, 56 * s, 54 * s, (240, 160, 80), 7 * s); c.poly([(hx + 46 * s, hy - 14 * s), (hx + 110 * s, hy + (-4 if tired else -30) * s), (hx + 48 * s, hy + 12 * s)], (250, 206, 70), 5 * s); c.poly([(hx + 46 * s, hy + 12 * s), (hx + 100 * s, hy + 26 * s), (hx + 40 * s, hy + 28 * s)], (240, 180, 50), 5 * s); c.ell(hx + 24 * s, hy + 50 * s, 13 * s, 24 * s, (220, 40, 44), 5 * s)
     if tired: c.line([(hx, hy - 12 * s), (hx + 30 * s, hy - 8 * s)], OUT, 7 * s); c.poly(spline([(hx - 64 * s, hy + 44 * s), (hx + 40 * s, hy + 60 * s), (hx + 30 * s, hy + 96 * s), (hx - 70 * s, hy + 84 * s)], 5), (90, 140, 220), 6 * s); c.rect(hx - 60 * s, hy + 80 * s, hx - 24 * s, hy + 150 * s, (90, 140, 220), 6 * s)
     else: c.ell(hx + 16 * s, hy - 12 * s, 13 * s, 13 * s, WHITE, 4 * s); c.ell(hx + 19 * s, hy - 12 * s, 6 * s, 6 * s, OUT)
-def shards(c, x, y, u, s=1.0):
+def shards(c, x, y, u, s=1.0, tea_=True):
     """a cup in pieces; u 0 = whole, 1 = scattered"""
     rng = random.Random(6)
     for k in range(13): a = rng.uniform(0, 6.28); d = rng.uniform(60, 330) * u * s; r = rng.uniform(18, 38) * s; X = x + math.cos(a) * d; Y = y - abs(math.sin(a)) * d * .5 * (1 - u) * 2 + math.sin(a) * 40 * u * s; c.poly([(X + r * math.cos(a + j * 2.1 + u * 3), Y + r * .8 * math.sin(a + j * 2.1 + u * 3)) for j in range(3)], (252, 250, 246) if k % 3 else (220, 60, 70), 5 * s)
-    u > .1 and c.ell(x, y + 10 * s, 260 * u * s, 34 * u * s, (178, 104, 52))
+    tea_ and u > .1 and c.ell(x, y + 10 * s, 260 * u * s, 34 * u * s, (178, 104, 52))

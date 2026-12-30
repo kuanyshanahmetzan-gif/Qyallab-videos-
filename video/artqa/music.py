@@ -127,36 +127,43 @@ def toi(a, b, bpm, db):
             [dr(c, j * 4 + q, p, w) for q, p, w in ((0, 36, 84), (2, 36, 80), (1, 39, 60), (3, 39, 64), (.5, 54, 44), (1.5, 54, 44), (2.5, 54, 44), (3.5, 54, 50))]
             if j >= bars // 2: c(STR, j * 4, [k + 12, k + 19], 3.9, 62); c(FLUTE, j * 4, k + 24 + M[j % 4][0] - 12, 1.9, 66); c(FLUTE, j * 4 + 2, k + 24 + M[j % 4][4] - 12, 1.9, 66)
     cue(a, b, f, bpm, db, tail=.3)
+PR = {2: E(3, 6) + .3, 3: E(4, 2) + .2, 4: E(4, 6) + .15, 8: E(5, 4) + .2, 9: E(9, 9) + .5, 10: E(10, 3) + .2, 11: E(10, 5) + .15}
 # 1: hook
-cue(0, S(1, 1) - .1, funk, 120, 0, k=62, tail=.3); cue(S(1, 1), W(1, 1, "Үш") - .1, sneak, 104, 0, tail=.3); cue(W(1, 1, "Үш"), E(1, 1) + .2, tension, 110, 0, tail=.2); fanfare(E(1, 1) + .7, -5); cue(S(1, 2) + .3, W(1, 2, "Одан") - .1, funk, 116, 0, tail=.3); cue(W(1, 2, "Одан"), S(1, 3) - .1, dark, 90, 0, tail=.3); boom(S(1, 3), 38, -4); gliss(S(1, 4) - .2, False, 62, -3)
-# 2: pillow
-cue(S(2, 1) - .1, S(2, 3) - .2, playful, 116, 0); cue(S(2, 3), W(2, 3, "Өмірі") - .1, funk, 116, 0, k=62, tail=.4); gliss(W(2, 3, "Өмірі"), True, 62, -4); cue(E(2, 3) + .2, S(2, 6) - .2, kui, 150, 0, tail=.3, brass=False); cue(S(2, 6), W(2, 6, "Өз", 1) - .1, theme2, 104, 0, tail=.5); cue(W(2, 6, "Өз", 1), S(3, 1) - .1, moon, 84, -1, k=57, tail=.4)
-# 3: red pen
-cue(S(3, 1), S(3, 2) - .1, sneak, 112, 0); cue(S(3, 2), W(3, 3, "Айбек") - .1, playful, 112, 0, k=62); cue(W(3, 3, "Айбек"), S(3, 4) - .1, tension, 116, 0, tail=.3); wah(S(3, 4) - .1, -4); cue(S(3, 4) + .9, S(3, 7) - .2, sneak, 118, 0, k=54); boom(S(3, 7) - .1, 40, -4); cue(E(3, 7) + .3, S(3, 9) - .1, waltz, 150, 0, 3, tail=.4); cue(S(3, 9), W(3, 10, "Ал") - .1, playful, 110, 0, lead=BSN, tail=.4); cue(W(3, 10, "Ал"), S(4, 1) - .1, lonely, 80, 0)
-# 4: ball
-cue(S(4, 1), W(4, 1, "Сабақтан") - .1, funk, 118, 1, k=62, tail=.3); cue(W(4, 1, "Сабақтан"), S(4, 3) - .1, tension, 120, 0, tail=.4); cue(S(4, 3), S(4, 4) - .1, sneak, 112, 0); cue(S(4, 4), W(4, 4, "Үшінші") - .1, kui, 156, 1, tail=.3); fanfare(W(4, 4, "Гол"), -4); fanfare(W(4, 4, "Гол", 1), -4); cue(W(4, 4, "Үшінші"), W(4, 5, "Гол") - .1, tender, 84, 0, k=60, tail=.2); fanfare(W(4, 5, "Гол"), -2); cue(S(4, 6), W(4, 6, "Ал") - .1, march, 126, 1, tail=.3); cue(W(4, 6, "Ал"), E(4, 6) - .1, sneak, 116, 0, tail=.2); cue(E(4, 6), E(4, 7), kui, 160, 1, tail=.3, lift=2); wah(E(4, 7) + .4, -4); cue(S(4, 8), W(4, 9, "Ал") - .1, theme2, 112, 0, tail=.3); cue(W(4, 9, "Ал"), S(5, 1) - .1, lonely, 84, 0)
-# 5: hide and seek
-cue(S(5, 1), S(5, 2) - .2, sneak, 120, 1, k=54); cue(S(5, 2), W(5, 3, "Бірақ") - .1, funk, 120, 0, tail=.3); wah(W(5, 3, "емес") - .1, -4); cue(W(5, 3, "Бірақ"), S(5, 5) - .1, playful, 120, 0, lead=BSN); cue(S(5, 5), W(5, 5, "Сосын") - .1, theme2, 108, 0, tail=.5); cue(W(5, 5, "Сосын"), S(5, 7) - .1, lonely, 70, -3); cue(S(5, 7), S(5, 8), playful, 100, -1, tail=.4); cue(S(5, 8), S(6, 1) - .1, sad, 64, 0)
-# 6: money
-cue(S(6, 1), S(6, 2) - .1, funk, 112, 0); cue(S(6, 2), S(6, 4) - .1, waltz, 150, 0, 3); cue(S(6, 4), W(6, 5, "Тарс") - .1, playful, 112, 0, k=62, tail=.1); boom(W(6, 5, "Тарс"), 34, -2); cue(W(6, 5, "Қараңғы"), S(6, 6) - .1, night, 80, 0, k=52); cue(S(6, 6), S(6, 7) - .4, sneak, 112, 0); cue(S(6, 7) - .1, S(6, 8) + .3, kui, 158, 1, tail=.3, lift=2); cue(S(6, 8) + .3, S(7, 1) - .1, sneak, 116, -1, tail=.4)
-# 7: wedding
-cue(S(7, 1), W(7, 1, "Той") - .1, lonely, 88, 0, tail=.4); cue(W(7, 1, "Той"), W(7, 1, "Бірақ") - .05, march, 124, 0, tail=.2); cue(W(7, 1, "Бірақ"), S(7, 3) - .1, sneak, 116, 0); cue(S(7, 3), S(7, 4) - .1, playful, 116, 0, lead=DOMBRA); toi(E(7, 4) - .1, S(7, 8) - .1, 138, 1); cue(S(7, 8), S(7, 9) - .1, tension, 130, 0, tail=.2); cue(S(7, 9) - .1, S(8, 1) - .1, tender, 84, 0, tail=.4)
-# 8: where is home
-cue(S(8, 1), W(8, 1, "Үйіне") - .1, playful, 108, 0, lead=BSN, tail=.4); cue(W(8, 1, "Үйіне"), S(8, 2) - .1, tension, 92, 0); cue(S(8, 2), W(8, 3, "Соның") - .1, lonely, 72, 0); cue(W(8, 3, "Соның"), W(8, 3, "Бірақ") - .1, tender, 72, 0, k=57, tail=.6); cue(W(8, 3, "Бірақ"), S(8, 4) - .2, night, 76, 0); cue(S(8, 4), W(8, 4, "Күш") - .1, build, 100, 1, tail=.3); boom(W(8, 4, "Күш"), 36, -1); cue(W(8, 4, "Күш") + .3, S(8, 5) - .1, sad, 64, 0); cue(S(8, 5), W(8, 5, "Шамамен") - .1, theme2, 108, 0, tail=.3); wah(W(8, 5, "Шамамен"), -3)
-# 9: ice
-cue(S(9, 1), E(9, 2) + .2, kui, 160, 1, tail=.2, lift=2); cue(S(9, 3) - .3, W(9, 4, "Бірақ") - .1, playful, 118, 0); cue(W(9, 4, "Бірақ"), S(9, 5) - .2, funk, 108, 0, k=57, tail=.4); cue(S(9, 5), S(9, 7) - .1, tension, 104, 0, tail=.2); wah(S(9, 7), -5); cue(S(9, 8) - .1, E(9, 8) + .2, tension, 132, 0, k=52, tail=.2); cue(E(9, 8) + .4, S(10, 1) - .1, waltz, 144, 0, 3)
-# 10: toy shop
-cue(S(10, 1), S(10, 4) - .1, waltz, 132, 0, 3); cue(S(10, 4), W(10, 4, "Ал") - .1, sneak, 118, 0, k=54, tail=.3); cue(W(10, 4, "Ал"), S(10, 6) - .1, playful, 118, 0, k=62); cue(S(10, 6), S(11, 1) - .1, sad, 62, 0)
-# 11: whisper
-cue(S(11, 1), S(11, 4) - .2, dark, 72, -6, tail=.8); cue(S(11, 4), S(11, 7) - .1, lonely, 62, -5); cue(S(11, 7), W(11, 7, "Бірақ") - .1, moon, 76, 0, k=60); cue(W(11, 7, "Бірақ"), S(11, 8) - .1, night, 72, 0, tail=.6); cue(S(11, 8), E(11, 8), dark, 70, 1, tail=.2); boom(E(11, 8) + .15, 31, 1); cue(S(11, 9), S(12, 1) - .1, night, 66, -1, k=52)
-# 12: the search
-cue(S(12, 1), S(12, 2) - .1, build, 96, 0); cue(S(12, 2), S(12, 4) - .1, sneak, 112, 0); cue(S(12, 4), S(12, 6) - .1, tender, 80, 0, k=57); cue(S(12, 6), S(12, 8) - .1, build, 116, 1, tail=.3); boom(S(12, 8) - .1, 38, -4); cue(S(12, 8) + .4, S(13, 1) - .1, tension, 126, 0, tail=.2)
-# 13: in time?
-cue(S(13, 1), S(13, 2) - .1, kui, 152, 0, tail=.2, brass=False); cue(S(13, 2), S(13, 3) - .1, dark, 76, 0, tail=.5); cue(S(13, 3), W(13, 3, "Ал") - .1, waltz, 156, 0, 3, tail=.3); cue(W(13, 3, "Ал"), S(13, 5) - .1, tension, 116, 0, tail=.5); cue(S(13, 5), S(13, 6) - .1, lonely, 72, -1, tail=.5); cue(E(13, 6), E(13, 7) + .2, tender, 66, 1, k=57, lead=(MBOX, FLUTE), tail=.6); cue(E(13, 7) + .35, S(13, 9) - .1, march, 112, 1, tail=.6); cue(S(13, 9), S(14, 1) - .2, playful, 112, 0)
-# 14: home
-cue(S(14, 1), S(14, 2) - .2, tender, 78, 0, k=60, lead=(FLUTE,)); cue(S(14, 2), S(14, 3) - .1, tender, 70, 0, k=57); cue(S(14, 3), S(14, 5) - .2, playful, 104, 0); cue(S(14, 5), S(14, 7) - .1, sneak, 100, 0, k=50); cue(S(14, 7), S(14, 8) - .1, night, 76, 0); cue(S(14, 8), E(14, 8) + .2, theme2, 112, 0, tail=.2); wah(S(14, 9) - .1, -3); cue(E(14, 9) + .1, S(15, 1) - .1, tension, 120, 0, tail=.1)
-# 15: umbrella
-cue(S(15, 1) - .1, E(15, 1) + .4, dark, 84, 2, tail=.6); boom(E(15, 1) + .4, 30, 2); cue(S(15, 2), TOTAL - .9, funk, 114, 1, k=60, tail=.8)
+gliss(.9, False, 62, 0); cue(1.9, S(1, 2) - .3, funk, 122, 1, k=62, tail=.3); cue(S(1, 2) - .1, W(1, 3, "Төсектің") - .1, sneak, 112, 0, tail=.3); boom(W(1, 3, "астына"), 34, 1); cue(W(1, 3, "астына"), S(1, 4) - .1, dark, 84, 0, tail=.3); cue(S(1, 4), S(1, 5) - .4, tension, 124, 1, tail=.2); gliss(S(1, 5) - .3, False, 62, -3)
+# 2: the tin
+cue(S(2, 1) - .9, S(2, 2) - .3, playful, 108, 0); cue(S(2, 2), W(2, 2, "Әрине") - .2, waltz, 150, 0, 3, tail=.3); wah(W(2, 2, "жоқ"), -3); cue(W(2, 2, "Ішінде", 1), S(2, 4) - .3, sad, 80, -2, tail=.5); cue(S(2, 4), W(2, 4, "Қызыл") - .1, moon, 84, 0, k=62, tail=.5); gliss(W(2, 4, "Қызыл"), True, 62, -4); cue(W(2, 4, "Қолға") - .2, S(2, 5) - .1, dark, 78, 0, tail=.4); boom(W(2, 4, "бір"), 36, -4); cue(S(2, 5), W(2, 5, "Кейін") - .1, playful, 108, 0, k=57, tail=.2); boom(W(2, 5, "Кейін"), 33, -1)
+# 3: APA!
+cue(S(3, 1) - .3, S(3, 2) - .1, playful, 112, 0, tail=.2); cue(S(3, 4), S(3, 5) - .2, sneak, 96, 0, tail=.3); cue(S(3, 5), W(3, 5, "Мұндай") - .1, funk, 128, 0, tail=.3); cue(W(3, 5, "Мұндай"), PR[2] - .2, sad, 72, 0, tail=.3); cue(S(3, 7), S(3, 8) - .1, playful, 112, 0, tail=.2); cue(S(3, 9) - .2, S(3, 10) - .2, funk, 120, 1, k=62, tail=.3); cue(S(3, 10), S(4, 1) - .5, dark, 76, 0, tail=.8)
+# 4: everything is possible
+cue(S(4, 1), S(4, 2) - .2, funk, 124, 0, k=60, tail=.3); wah(S(4, 2) - .1, -4); cue(W(4, 2, "Жеті"), PR[3] - .2, sneak, 104, 0, tail=.2); cue(S(4, 3) + .3, S(4, 4) - .2, march, 124, 0, tail=.2); cue(S(4, 4), S(4, 5) - .2, playful, 114, 0); cue(S(4, 5), W(4, 5, "Доп") - .1, kui, 156, 0, tail=.2, brass=False); boom(E(4, 5) + .15, 34, 0); cue(S(4, 7), S(4, 8) - .1, funk, 116, 0, tail=.2); cue(S(4, 8), W(4, 8, "Гол") - .1, tension, 124, 0, tail=.1); fanfare(W(4, 8, "Гол") - .1, -2); cue(W(4, 8, "Терезе") + .3, S(4, 10) - .2, waltz, 160, 0, 3); cue(S(4, 10), W(4, 11, "Тағы") - .15, march, 126, 0, tail=.3); boom(W(4, 11, "Тағы"), 34, -3)
+# 5: hair
+cue(S(5, 1) - .5, S(5, 3) - .2, playful, 112, 0, k=62); cue(S(5, 3), S(5, 4) - .3, sad, 66, 0, tail=.6); cue(S(5, 4), PR[8] - .2, sneak, 116, 0, k=54, tail=.2); cue(S(5, 5), S(5, 7) - .2, playful, 112, 0, k=62); cue(S(5, 7), S(5, 8) - .2, tender, 78, 0, k=60); cue(S(5, 8), E(5, 8) + .4, night, 74, 0, k=52)
+# 6: his own voice
+cue(S(6, 1) - 1.6, S(6, 1) - .2, sneak, 100, 0, k=50, tail=.2); cue(S(6, 1), W(6, 4, "Сол") - .1, sneak, 104, 0, tail=.3); cue(W(6, 4, "Сол"), S(6, 5) - .15, dark, 76, 1, tail=.4); cue(S(6, 6) - .3, E(6, 6) + .3, tension, 84, 0, tail=.2)
+# 7: nine
+boom(S(7, 1) - .1, 34, 2); cue(S(7, 2), S(7, 6) - .2, playful, 118, 0, lead=BSN); cue(S(7, 6), S(7, 7) - .3, march, 118, 0, tail=.4); cue(S(7, 7), S(7, 8) - .2, moon, 88, 0, k=57); cue(S(7, 8), S(7, 9) - .2, funk, 108, 0, tail=.2); cue(S(7, 9), E(7, 9) + .1, dark, 84, 1); cue(E(7, 9) + .3, S(8, 1) - .4, lonely, 66, 0, tail=.6)
+# 8: helpers
+cue(S(8, 1), S(8, 2) - .2, sneak, 116, 0, tail=.2); cue(S(8, 2), S(8, 3) - .2, march, 128, 1, k=60, tail=.3); cue(S(8, 3), S(8, 4) - .3, waltz, 164, 0, 3, tail=.2); cue(S(8, 4), S(8, 5) - .2, tension, 120, 0, tail=.3); cue(S(8, 5), S(8, 6) - .2, playful, 112, 0, lead=BSN, tail=.2); cue(S(8, 7), S(9, 1) - .4, moon, 84, 0, k=60)
+# 9: mutiny
+cue(S(9, 1), S(9, 3) - .2, tension, 100, 0, tail=.4); cue(S(9, 3), S(9, 5) - .3, lonely, 66, 0, tail=.6); cue(S(9, 5), S(9, 7) - .1, march, 132, 1, k=57, tail=.1); cue(W(9, 8, "Табылғаны"), S(9, 9) - .1, kui, 172, 3, tail=.2); cue(S(9, 9), W(9, 9, "Енді") - .2, kui, 164, 1, tail=.1, lift=2); cue(W(9, 9, "Енді"), PR[9] - .3, tension, 112, 1, tail=.1)
+# 10: Tuesday
+cue(S(10, 1) - .1, S(10, 3) - .1, playful, 116, 0, tail=.1); cue(PR[10] + .4, S(10, 5) - .1, playful, 134, 0, tail=.1); cue(PR[11] + .3, S(10, 7) - .1, playful, 152, 0, tail=.1); cue(S(10, 7), S(10, 8) - .2, funk, 132, 1, k=62); cue(S(10, 8), S(10, 9) - .2, kui, 166, 1, tail=.3); cue(S(10, 9), S(10, 12) - .2, playful, 120, 0, lead=BSN); cue(S(10, 12) - .1, S(10, 13) - .1, sneak, 108, 0, tail=.1); cue(E(10, 13) + .1, S(10, 15) - .2, waltz, 150, 0, 3, tail=.2); cue(S(10, 15), S(10, 16) - .2, tension, 138, 2, tail=.1); boom(S(10, 16) - .1, 33, 3); cue(S(10, 17) - .2, E(10, 17) + .5, dark, 70, 0)
+# 11: the worst moment (after the shout there is no music at all)
+cue(S(11, 1), S(11, 2) - .2, lonely, 64, 0); cue(S(11, 2), E(11, 2) + .1, tension, 96, 1, tail=.2, tick=False); cue(S(11, 6), W(11, 6, "Сен") - .2, sad, 58, -2, tail=.8); cue(W(11, 6, "Сен"), E(11, 6) + .5, dark, 74, 0, tail=.4)
+# 12: Unsiz
+boom(S(12, 1) + .1, 33, 0); cue(S(12, 3), S(12, 5) - .3, dark, 68, 0); cue(S(12, 5), S(12, 7) - .3, lonely, 62, 0); cue(S(12, 7), S(12, 8) - .4, moon, 76, 0, k=57); cue(S(12, 8), S(12, 9) - .2, sad, 60, 1); cue(S(12, 9), S(13, 1) - .3, lonely, 64, 0)
+# 13: tea
+def dom(c, bars, k=57):
+    M = [[0, 7, 12, 7, 10, 7, 12, 15], [0, 7, 14, 12, 10, 7, 10, 7], [-4, 3, 8, 12, 15, 12, 8, 3], [-2, 5, 10, 14, 12, 10, 7, 5]]
+    for j in range(bars):
+        for q in range(8): c(DOMBRA, j * 4 + q * .5, k + M[j % 4][q], .9, 84 if q % 4 == 0 else 66)
+        c(SLOW, j * 4, [k + M[j % 4][0] + 12, k + M[j % 4][1] + 12, k + M[j % 4][2] + 7], 4.2, 46)
+        j % 4 > 1 and (c(FLUTE, j * 4, k + 12 + M[j % 4][2], 1.9, 58), c(FLUTE, j * 4 + 2, k + 12 + M[j % 4][3], 1.9, 56))
+cue(S(13, 1), S(13, 3) - .3, dom, 72, 1); cue(S(13, 3), S(13, 5) - .4, tender, 66, 0, k=60); cue(S(13, 5), S(13, 6) - .3, lonely, 60, 0, tail=.8); cue(S(13, 6), S(13, 8) - .3, dom, 66, 1); cue(S(13, 8), S(13, 9) - .3, tender, 72, 0, k=62); cue(S(13, 9), S(14, 1) - .5, tender, 64, 2, k=60, lead=(FLUTE,)); gliss(E(13, 11) - 2.2, True, 60, -4)
+# 14: apologies
+fanfare(S(14, 1) - .1, -5); cue(S(14, 1) + .6, S(14, 3) - .2, playful, 114, 0, k=62); cue(S(14, 3), S(14, 4) - .2, kui, 156, 0, tail=.3, brass=False); cue(S(14, 4), S(14, 5) - .2, tender, 76, 0, k=57); cue(W(14, 5, "Оны"), S(14, 7) - .3, waltz, 150, 0, 3); cue(S(14, 7), W(14, 7, "Күн") - .1, night, 70, 0); cue(W(14, 7, "Күн"), S(14, 8) - .2, build, 96, 0, tail=.2); gliss(W(14, 8, "сәрсенбі") - .1, True, 62, -2); cue(S(14, 9), S(14, 11) - .2, funk, 122, 1, k=62); cue(S(14, 11), S(14, 14) - .2, sneak, 104, 0); cue(S(14, 14), S(14, 16) - .2, playful, 112, 0); cue(S(14, 16), S(14, 17) - .1, tension, 112, 0, tail=.1); cue(S(14, 18), W(14, 19, "Соңында") - .2, march, 122, 0, tail=.3); cue(W(14, 19, "Соңында"), S(14, 20) - .1, build, 84, 0, tail=.1); cue(S(14, 22) - .2, S(14, 23) - .2, tender, 80, 0, k=62, tail=.2); cue(S(14, 23), W(14, 23, "Ұялшақ") - .2, funk, 124, 1, k=62, tail=.4); cue(W(14, 23, "Ұялшақ"), S(15, 1) - .5, tender, 68, 1, k=60, lead=(FLUTE,))
+# 15: one
+cue(S(15, 1), W(15, 1, "Бір") + .1, build, 88, 0, tail=.1); cue(S(15, 3), S(15, 4) - .2, dark, 76, 0); cue(S(15, 4), S(15, 5) - .2, tender, 80, 0, k=62, tail=.3); cue(S(15, 6), E(15, 7) + .1, lonely, 58, 0, tail=.3); cue(S(15, 8), S(15, 9) - .6, dark, 72, 1); boom(S(15, 9) - .6, 32, 2); cue(S(15, 9), E(15, 9) + .4, tension, 72, 0, tick=False, tail=.5); cue(S(15, 10), W(15, 10, "Екінші") - .1, tension, 104, 0, tail=.2); cue(W(15, 10, "Екінші"), TOTAL - .9, funk, 118, 1, k=62, tail=.8)
 if __name__ == '__main__':
     bus = np.zeros((int((TOTAL + 3) * SR), 2), np.float32)
     with ThreadPool(4) as p: xs = p.map(lambda q: render(q[4], q[1], q[2]), CUES, chunksize=1)

@@ -145,7 +145,7 @@ go(LS(3, 4) - .3, flat(b5), push(1.0, 1.3, 960, 420))
 def fallen(c, x, y, t, u, s=.62):
     """Erlan rolls off the desk; u 0..1"""
     lay(c, friend, x + 120 * u, lerp(y - 280, y, ease(u)), s, -100 * u, t, face="happy", arms="up", role='x'); u >= 1 and [star_x(c, x + 120 + 260 * math.cos(t * 3 + j), y - 120 + 60 * math.sin(t * 3 + j), 24, (255, 226, 80), 5, 3) for j in (0, 2, 4)]
-def b6(c, t, s): klass(c, t, face="happy", stand=True, tf="think", mface="scared", board=(), erlan=False); [tpl(c, 330 + k * 430, 210 + (k % 2) * 130, "ХА-ХА!", 86, P_(s, t, LS(3, 5) + k * .12)) for k in range(4)]; u = clamp((t - at(s, WF(3, 5, "Ерлан")) + .1) / .5); fallen(c, 780, 950, t, u) if u > 0 else (friend(c, 802, 1100, .46, t, face="happy", pose="sit", role='x'), desk(c, 802, 1040, 230))
+def b6(c, t, s): klass(c, t, face="happy", stand=True, tf="think", mface="scared", board=(), erlan=False); [tpl(c, 300 + k * 340, 210 + (k % 2) * 130, "ХА-ХА!", 86, P_(s, t, LS(3, 5) + k * .12)) for k in range(4)]; u = clamp((t - at(s, WF(3, 5, "Ерлан")) + .1) / .5); fallen(c, 780, 950, t, u) if u > 0 else (friend(c, 802, 1100, .46, t, face="happy", pose="sit", role='x'), desk(c, 802, 1040, 230))
 go(LS(3, 5) - .2, flat(b6), shake(push(1.0, 1.08, 860, 600), 5), 'flash')
 def b7(c, t, s): B(c, classroom(), 1.7, 960, 300, 7); dark(c, .5, (60, 10, 30)); ab(c, 960, 1300 + 20 * t, 1.35, t, 'uyal', face="sad", blush=1.0 + .15 * math.sin(t * 6)); [c.line([(960 + a * 700, 60 + b * 100), (960 + a * 420, 200 + b * 90)], (255, 226, 80), 16) for a, b in ((-1, 0), (1, 0), (-1.1, 4), (1.1, 4))]; [tpl(c, x, y, "ХА-ХА", 70 + 14 * math.sin(t * 9 + x), 1, (255, 190, 190)) for x, y in ((260, 300), (1660, 260), (240, 740), (1690, 700))]
 go(WF(3, 5, "Мұндай") - .1, flat(b7), push(1.0, 1.14, 960, 480), 'zoom')
@@ -167,7 +167,7 @@ def sclos(c, t, x, y, w, h, op=.25, big=1.0):
     wardrobe(c, x, y, w, h, op, lambda q: (ab(q, x, y + 20, h / 900, t, 'uyal', face="cry"), dark(q, .25)), (120, 140, 160))
 def b14(c, t, s): B(c, classroom()); sclos(c, t, 1560, 900, 330, 600, .3); [c.text(1560 + 90 * math.sin(k * 2 + t), 240 - 20 * k, "♪" if False else "хны-ы...", 44, (190, 214, 255), 6, path=FB) for k in range(1)]; [waves(c, 1560, 560, (t * .8) % 1, (170, 200, 255), 2, 240)]; q = at(s, WF(3, 10, "Айбек")); aibek(c, 500 + 330 * max(0, t - q) , 1040, .86, t, face="happy", walk=t * 8, look=(-.4, 0)); btn(c, 640 + 330 * max(0, t - q), 700, .16, None)
 go(WF(3, 10, "Ал") - .1, flat(b14), push(1.0, 1.1, 1180, 540), 'fade')
-def b15(c, t, s): c.img.paste((52, 34, 30), (0, 0, *c.img.size)); ab(c, 960, 1480, 1.5, t, 'uyal', face="cry", look=(0, .2)); tears(c, 960, 500, 1.2, t); dark(c, .25); o = 330 - 30 * math.sin(t); c.rect(-10, -10, 960 - o, 1090, (120, 140, 160), 10); c.rect(960 + o, -10, 1930, 1090, (120, 140, 160), 10); [c.ell(960 + d * (o + 60), 560, 18, 30, (240, 206, 110), 6) for d in (-1, 1)]; tpl(c, 330, 330, "БҰЛ КІМ?", 90, P_(s, t, WF(3, 10, "Сен")), WHITE)
+def b15(c, t, s): c.img.paste((52, 34, 30), (0, 0, *c.img.size)); ab(c, 960, 1480, 1.5, t, 'uyal', face="cry", look=(0, .2)); tears(c, 960, 500, 1.2, t); dark(c, .25); o = 330 - 30 * math.sin(t); c.rect(-10, -10, 960 - o, 1090, (120, 140, 160), 10); c.rect(960 + o, -10, 1930, 1090, (120, 140, 160), 10); [c.ell(960 + d * (o + 60), 560, 18, 30, (240, 206, 110), 6) for d in (-1, 1)]; tpl(c, 400, 330, "БҰЛ КІМ?", 90, P_(s, t, WF(3, 10, "Сен")), WHITE)
 go(WF(3, 10, "Сен") - .15, flat(b15), push(1.0, 1.14, 960, 500), 'zoom')
 
 # ================================================================ 4. EVERYTHING IS POSSIBLE
@@ -181,7 +181,7 @@ def page_(c, t, ans="?", col=(40, 80, 170), mark=None, mk=1.0, who="Айбек")
     if mark and mk > .02: X = 960; c.text(X, 720, mark, 330 * mk, (226, 36, 46) if mark == "2" else (40, 160, 80), path=FB); c.d.ellipse([v * SS for v in (X - 190 * mk, 720 - 190 * mk, X + 190 * mk, 720 + 190 * mk)], outline=(226, 36, 46) if mark == "2" else (40, 160, 80), width=int(12 * SS))
 def c3(c, t, s): page_(c, t, "?"); put(c, 'pen', 160, 580, 80, 550, pen0, 1390 + 6 * math.sin(t * 14), 480 + 9 * math.sin(t * 14), .5, -140); arm(c, 1850, 1200, 1530 + 6 * math.sin(t * 14), 650 + 9 * math.sin(t * 14), TEAL, "fist", .7)
 go(WF(4, 1, "Келесі") - .1, flat(c3), push(1.0, 1.1, 1000, 460), 'zoom')
-def c4(c, t, s): cl(c, 1.4, 1200, 440, 3); tea(c, 1330, 1240, 1.25, t, face="think", arms="point"); aibek(c, 620, 1260, 1.12, t, face="sad", look=(1, 0)); tpl(c, 960, 260, "2", 300, P_(s, t, LS(4, 2)), (226, 36, 46))
+def c4(c, t, s): cl(c, 1.4, 1200, 440, 3); tea(c, 1330, 1240, 1.25, t, face="think", arms="point"); aibek(c, 620, 1260, 1.12, t, face="sad", look=(1, 0)); tpl(c, 970, 470, "2", 260, P_(s, t, LS(4, 2)), (226, 36, 46))
 go(LS(4, 2) - .3, flat(c4), push(1.0, 1.06, 1000, 520), 'cut')
 def c5(c, t, s): page_(c, t, "көп", (40, 80, 170), "2", P_(s, t, s.start + .5)); on(s, t, WF(4, 2, "«көп»")) and c.d.ellipse([v * SS for v in (1120, 330, 1460, 560)], outline=(226, 36, 46), width=int(12 * SS))
 go(WF(4, 2, "Жеті") - .1, flat(c5), push(1.0, 1.12, 1060, 480))
@@ -225,7 +225,7 @@ def c13(c, t, s):
     done or put(c, 'icebig', 220, 300, 110, 220, lambda q, a, b: icecream(q, a, b, 1.2), 1010, 700, 1.0 * (1 - .75 * e) + .1); [c.ell(860 + a, 420 + b, 12, 10, (255, 246, 240), 3) for a, b in ((-46, 32), (44, 28), (-20, 58))] if e > .5 else None
     btn(c, 300, 330, .62, 4 + n, 1 if any(0 < T - p < .16 for p in pr) else 0, t=t, warm=1); [(click(c, 300, 330, T - p, .5), flash(c, .55 - (T - p) * 2.4) if T >= p else None, vhs(c, t, 1, True) if 0 <= T - p < .26 else None) for p in pr]
 go(LS(4, 9) - .3, flat(c13), push(1.0, 1.05, 860, 560), 'zoom')
-def c14(c, t, s): rayz(c, t * 7, (240, 110, 140), (250, 134, 160)); aibek(c, 960, 1170, .98, t, face="happy", arms="up"); [icecream(c, x, 620 + 16 * math.sin(t * 4 + k), 1.5 * P_(s, t, LS(4, 10) + .3 + k * .16) + .01) for k, x in enumerate((230, 480, 1440, 1690))]; on(s, t, WF(4, 10, "Ақшаны")) and label(c, 960, 140, "АҚША: 1 РЕТ!", 90, bg=(40, 140, 90), sc=P_(s, t, WF(4, 10, "Ақшаны"))); on(s, t, WF(4, 10, "Ақшаны")) or label(c, 960, 140, "ЖЕДІМ: 4 РЕТ!", 90, bg=(226, 60, 66), sc=P_(s, t, WF(4, 10, "төрт")))
+def c14(c, t, s): rayz(c, t * 7, (240, 110, 140), (250, 134, 160)); aibek(c, 960, 1170, .98, t, face="happy", arms="up"); [icecream(c, x, 620 + 16 * math.sin(t * 4 + k), 1.5 * P_(s, t, LS(4, 10) + .3 + k * .16) + .01) for k, x in enumerate((230, 480, 1440, 1690))]; on(s, t, WF(4, 10, "Ақшаны")) and label(c, 400, 260, "АҚША: 1 РЕТ!", 72, bg=(40, 140, 90), sc=P_(s, t, WF(4, 10, "Ақшаны"))); on(s, t, WF(4, 10, "Ақшаны")) or label(c, 400, 260, "ЖЕДІМ: 4 РЕТ!", 72, bg=(226, 60, 66), sc=P_(s, t, WF(4, 10, "төрт")))
 go(LS(4, 10) - .25, flat(c14), push(1.0, 1.08), 'flash')
 def c15(c, t, s): B(c, classroom(), 2.0, 960, 270, 0); c.text(960, 330, "1 × 4 = 1", 210, (240, 246, 236), path=FX); aibek(c, 330, 1240, 1.1, t, face="cool", arms="point"); tea(c, 1600, 1250, 1.05, t, face="surprised")
 go(LS(4, 11) - .2, flat(c15), push(1.0, 1.06), 'cut')
