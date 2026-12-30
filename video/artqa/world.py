@@ -32,6 +32,7 @@ def _say(c, role, x, y, s, pose="stand"):
     return st["talk"]
 
 BUBBLES = []
+KEEP = []            # things no cloud may cover
 TAGR = []            # rectangles of the night counters drawn this frame
 OVR = {}            # role -> balance set by the scene this frame
 FROZEN = []         # x of characters frozen this frame (their balance shows 0 ₸)
@@ -48,7 +49,7 @@ def draw_bubbles(c):
     T = Q.STATE["T"]; vx0, vy0, vx1, vy1 = VIEW
     if VWIN is not None: vx0, vx1 = max(vx0, VWIN[0]), min(vx1, VWIN[1])
     z = (VIEW[2] - VIEW[0]) / 1920
-    busy = [(VIEW[0] + r[0] * z, VIEW[1] + r[1] * z, VIEW[0] + r[2] * z, VIEW[1] + r[3] * z) for r in BUSY] + list(TAGR)
+    busy = [(VIEW[0] + r[0] * z, VIEW[1] + r[1] * z, VIEW[0] + r[2] * z, VIEW[1] + r[3] * z) for r in BUSY] + list(TAGR) + list(KEEP)
     heads = [(hx - 135 * s, top - 5, hx + 135 * s, top + 285 * s) for hx, top, s, _ in HEADS]
     for x, top, txt, t0 in BUBBLES:
         k = pop(T, t0 + 0.15, 0.3)

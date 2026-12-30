@@ -41,7 +41,7 @@ class Shot:
         t = T - self.start
         Q.STATE['T'] = T
         import world
-        world.HEADS.clear(); world.FROZEN.clear(); world.OVR.clear()
+        world.HEADS.clear(); world.KEEP.clear(); world.FROZEN.clear(); world.OVR.clear()
         self.fn(c, t, self)
         z, cx, cy = self.cam(t, self) if self.cam else (1.0, 960, 540); z = max(z, 1.0)
         vx, vy = clamp(cx - W / z / 2, 0, W - W / z), clamp(cy - H / z / 2, 0, H - H / z)
@@ -105,7 +105,7 @@ def subtitle(im, T):
         if ch and (len(ch) >= 7 or sum(len(x[0]) + 1 for x in ch) + len(w[0]) > 42):
             chunks.append(ch); ch = []
         ch.append(w)
-        if w[0][-1] in '.!?' and len(ch) >= 3:
+        if w[0].strip('»')[-1:] in ('.', '!', '?') and w is not words[-1]:
             chunks.append(ch); ch = []
     if ch: chunks.append(ch)
     show = chunks[-1]
